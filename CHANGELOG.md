@@ -7,6 +7,16 @@ Las fechas salen del historial de git.
 
 ---
 
+## 28 noviembre 2026 · Cancionero: la canción en azul, lo que suena en rojo
+
+- Cuando el acorde de la canción no se llama igual que el que toca Repique
+  Code, el de la canción va en **azul** sobre su sílaba y el de Repique Code en
+  **rojo** justo encima. Pasa con los sostenidos (A# en la canción = B♭ en el
+  instrumento: la misma nota) y con los acordes que el instrumento simplifica
+  (F#m7(11) suena F♯m7). Reemplaza al «≈». Si coinciden, queda como siempre.
+- Los nombres latinos se leen bien: «Do» ya no se toma por Re disminuido, y
+  se aceptan en mayúsculas («DOm», «SOL»), como los escribe LaCuerda.
+
 ## 2.0 — 19 noviembre 2026 · **Modo cantar**
 
 **Modo cantar** (19 nov)

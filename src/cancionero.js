@@ -248,7 +248,7 @@ function pintarCancion() {
       // 28 nov 2026 (pedido de Damián): si el acorde de la canción no se llama
       // igual que el que toca Repique Code —A# y B♭, que son la misma nota, o un
       // F#m7(11) que suena F#m—, el de la canción va en AZUL sobre su sílaba y el
-      // de Repique Code en ROJO debajo de las manos. Así se lee la canción que es
+      // de Repique Code en NARANJA (el color de siempre) debajo de las manos. Así se lee la canción que es
       // y a la vez lo que está sonando. Si coinciden, queda como siempre.
       const distinto = r.aprox || cifradoDe(tok.texto, tok.ac) !== r.cifrado;
       if (distinto) filaDistinta = true;

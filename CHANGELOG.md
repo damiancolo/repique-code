@@ -7,7 +7,7 @@ Las fechas salen del historial de git.
 
 ---
 
-## 28 noviembre 2026 · Cancionero: la canción en azul, lo que suena en rojo
+## 28 noviembre 2026 · Cancionero: la canción en azul, lo que suena en naranja
 
 - Cuando el acorde de la canción no se llama igual que el que toca Repique
   Code, el de la canción va en **azul** sobre su sílaba y el de Repique Code en

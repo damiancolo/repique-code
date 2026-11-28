@@ -25,7 +25,7 @@
   (postMessage {tipo:'cancionero-tono', tono}).
 -->
 <style>
-  :root { --bg: #FFFFFF; --fg: #1A1A18; --fg3: #8A887E; --line: #D6D3CC; --acc: #E8700A; --caja: #FBFAF8; }
+  :root { --bg: #FFFFFF; --fg: #1A1A18; --fg3: #8A887E; --line: #D6D3CC; --acc: #E8700A; --azul: #1F5FD1; --rojo: var(--acc); --caja: #FBFAF8; }
   /* ?guia: dentro de la guía del instrumento, con la estética de la lámina */
   /* En la guía el fondo deja ver un poco la cámara, como la lámina, pero
      sin perder la letra: crema al 58 % y la caja de texto al 70 %. */
@@ -63,7 +63,10 @@
   .ac .nom { color: var(--acc); font-weight: 700; line-height: 1.2; }
   .mano-ac { position: absolute; top: 0; }
   .mano-ac .mano { width: 100%; height: auto; display: block; }
-  .ac .marca { font-size: 10px; color: var(--fg3); align-self: flex-start; }
+  /* 28 nov 2026: cuando no coinciden, la canción en azul y Repique Code en rojo */
+  .ac.distinto .nom { color: var(--azul); }
+  .ac-rc { position: absolute; bottom: 16px; color: var(--rojo); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  html.guia .ac-rc { bottom: 14px; }
   .ac.fuera .nom { text-decoration: underline dotted; }
   .txt { position: absolute; bottom: 0; white-space: pre; line-height: 1.2; }
   @media print { #caja, #estado { display: none; } }

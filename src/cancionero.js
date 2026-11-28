@@ -41,14 +41,21 @@ function triadaDe(suf) {
   if (/^(m|min|mi|-)(?!aj)/.test(suf)) return 'm';
   return '';
 }
+// Primero los nombres latinos (28 nov 2026): antes «Do» se leía como D con
+// sufijo «o» (= disminuido) y «DOm» de LaCuerda no se leía. En mayúsculas o no:
+// Do, DO, Sol, SOL, Lam, LAm, Sib. Si como latino no da un acorde (Fadd9 no es
+// «Fa» + «dd9»), se prueba en cifrado americano.
 function leerAcorde(tok) {
-  let m = tok.match(/^([A-G])([#b♯♭]?)(.*)$/), letra, acc, suf;
-  if (m) [, letra, acc, suf] = m;
-  else {
-    m = tok.match(/^(Do|Re|Mi|Fa|Sol|La|Si)([#b♯♭]?)(.*)$/);
-    if (!m) return null;
-    letra = LATINO_A[m[1]]; acc = m[2]; suf = m[3];
+  const lat = tok.match(/^(Do|Re|Mi|Fa|Sol|La|Si)([#b♯♭]?)(.*)$/i);
+  if (lat) {
+    const letra = LATINO_A[lat[1][0].toUpperCase() + lat[1].slice(1).toLowerCase()];
+    const r = acordeDe(letra, lat[2], lat[3]);
+    if (r) return r;
   }
+  const m = tok.match(/^([A-G])([#b♯♭]?)(.*)$/);
+  return m ? acordeDe(m[1], m[2], m[3]) : null;
+}
+function acordeDe(letra, acc, suf) {
   suf = suf.replace(/\/.*$/, '');           // el bajo no cambia la figura
   const pc = ((LETRA_PC[letra] + alter(acc)) % 12 + 12) % 12;
   if (suf in EXACTOS) return { pc, tipo: EXACTOS[suf], exacto: true };
@@ -91,6 +98,19 @@ function tokensDeAcordes(linea) {
   }
   return alguno ? toks : null;
 }
+
+// El acorde de la canción escrito como lo escribe Repique Code (♯/♭, sufijo
+// normalizado), para saber si los dos nombres coinciden. «Lam» y «Am» son el
+// mismo nombre en dos idiomas: eso no cuenta como diferencia.
+function cifradoDe(texto, ac) {
+  // Sostenido o bemol según como venga escrito; la nota sale de ac.pc, que ya
+  // resolvió «Do», «Sol♯», «Bb»…
+  const nombres = /^[^\s(]{1,3}?[#♯]/.test(texto) ? CIFRA_S : /^(?:[A-G]|Do|Re|Mi|Fa|Sol|La|Si)[b♭]/.test(texto) ? CIFRA_B : CIFRA_S;
+  return nombres[ac.pc] + ac.tipo;
+}
+const CIFRA_S = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const CIFRA_B = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const LINEA_ROJA = GUIA ? 14 : 18;
 
 // ── El mapa inverso: qué figura da cada acorde, en cada tonalidad ────────────
 function pcSuf(c) {
@@ -217,19 +237,29 @@ function pintarCancion() {
       ? Math.max(26, Math.min(MANO, (ancho - x0) / conMano.length - 3))
       : MANO;
     let finMano = -Infinity;
+    let filaDistinta = false;
     const piezas = f.toks.map(tok => {
       const x = tok.col * ch;
       if (!tok.ac) return `<span class="txt" style="left:${x.toFixed(1)}px">${esc(tok.texto)}</span>`;
       const r = resolver(tok.ac, tono);
       if (r.fuera) return `<span class="ac fuera" style="left:${x.toFixed(1)}px" title="No está en ${t.nombre}"><span class="nom">${esc(tok.texto)}</span></span>`;
-      const marca = r.aprox ? `<span class="marca" title="Suena ${esc(r.cifrado)}">≈</span>` : '';
       const xm = Math.max(x - 4, finMano + 3);
       finMano = xm + w;
-      return `<span class="ac" style="left:${x.toFixed(1)}px"><span class="nom">${esc(tok.texto)}</span>${marca}</span>`
-        + `<span class="mano-ac" style="left:${xm.toFixed(1)}px;width:${w.toFixed(1)}px">${MANOS[`${r.figura}|${r.comp}|${r.inv ? 1 : 0}`]}</span>`;
+      // 28 nov 2026 (pedido de Damián): si el acorde de la canción no se llama
+      // igual que el que toca Repique Code —A# y B♭, que son la misma nota, o un
+      // F#m7(11) que suena F#m—, el de la canción va en AZUL sobre su sílaba y el
+      // de Repique Code en NARANJA (el color de siempre) debajo de las manos. Así se lee la canción que es
+      // y a la vez lo que está sonando. Si coinciden, queda como siempre.
+      const distinto = r.aprox || cifradoDe(tok.texto, tok.ac) !== r.cifrado;
+      if (distinto) filaDistinta = true;
+      const rojo = distinto ? `<span class="ac-rc" style="left:${x.toFixed(1)}px" title="Lo que suena en Repique Code">${esc(r.cifrado)}</span>` : '';
+      return `<span class="ac${distinto ? ' distinto' : ''}" style="left:${x.toFixed(1)}px"><span class="nom">${esc(tok.texto)}</span></span>`
+        + `<span class="mano-ac" style="left:${xm.toFixed(1)}px;width:${w.toFixed(1)}px">${MANOS[`${r.figura}|${r.comp}|${r.inv ? 1 : 0}`]}</span>` + rojo;
     }).join('');
-    const alto = conMano.length ? Math.round(w * 0.65) + 16 : 18;
-    return `<div class="fila-ac" style="height:${alto}px;min-width:${Math.ceil(Math.max(finMano, 0))}px">${piezas}</div>`;
+    // Con algún acorde distinto, la fila crece una línea para el rojo
+    const extra = filaDistinta ? LINEA_ROJA : 0;
+    const alto = conMano.length ? Math.round(w * 0.65) + 16 + extra : 18;
+    return `<div class="fila-ac${filaDistinta ? ' con-rojo' : ''}" style="height:${alto}px;min-width:${Math.ceil(Math.max(finMano, 0))}px">${piezas}</div>`;
   }).join('');
 }
 

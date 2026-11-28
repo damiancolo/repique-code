@@ -53,7 +53,26 @@ function leerAcorde(tok) {
   const pc = ((LETRA_PC[letra] + alter(acc)) % 12 + 12) % 12;
   if (suf in EXACTOS) return { pc, tipo: EXACTOS[suf], exacto: true };
   if (APROX.has(suf)) return { pc, tipo: triadaDe(suf), exacto: false };
-  return null;
+  return sufijoRaro(suf, pc);
+}
+// Nov 2026: Cifra Club escribe las notas agregadas entre paréntesis — F#m7(11),
+// Bm7(5-), A7(9), C7M(9) — y antes no se leían: la línea entera pasaba por letra
+// y se quedaba sin manos, también en los acordes que sí se entendían. Ahora se
+// lee lo de afuera del paréntesis (≈, porque la nota agregada no suena) y la
+// quinta bajada pasa a su acorde exacto. Lo demás que parezca acorde (sólo
+// números, alteraciones y m/maj/dim/sus/add/aug) sale como su tríada, con ≈.
+// Una palabra («Dame», «Ambos») no pasa el filtro y sigue siendo letra.
+const SUFIJO_ACORDE = /^(?:maj|min|dim|sus|add|aug|mi|m|M|[0-9()#b♭♯+\-°ºøΔ,.])*$/;
+function sufijoRaro(suf, pc) {
+  if (!SUFIJO_ACORDE.test(suf)) return null;
+  const dentro = (suf.match(/\(([^)]*)\)?/g) || []).join(' ');
+  const base = suf.replace(/\([^)]*\)?/g, '');
+  if (/5-|-5|b5|♭5/.test(dentro)) {
+    if (/^(m7|min7|mi7|-7)$/.test(base)) return { pc, tipo: 'm7♭5', exacto: true };
+    if (/^(m|min|mi|-)$/.test(base)) return { pc, tipo: 'dim', exacto: true };
+  }
+  if (base !== suf && base in EXACTOS) return { pc, tipo: EXACTOS[base], exacto: false };
+  return { pc, tipo: triadaDe(base), exacto: false };
 }
 // Lo que puede acompañar a los acordes en su línea sin que deje de serlo
 const NO_ACORDE = /^(\||\|\||\/|-|–|%|\.|,|\(|\)|\(?x\d+\)?|\(?\d+x\)?|\(?\d+|x\)?|:\|\|?|\|\|?:|\[[^\]]*\]:?|\w+:)$/i;
@@ -62,7 +81,9 @@ function tokensDeAcordes(linea) {
   const toks = []; const re = /\S+/g; let m, alguno = false;
   while ((m = re.exec(linea))) {
     const pre = m[0].startsWith('(') ? 1 : 0;
-    const raw = m[0].replace(/^\(|[),;.]+$/g, '');
+    let raw = m[0].replace(/^\(/, '').replace(/[,;.]+$/, '');
+    // El «)» final se saca sólo si sobra: el de «F#m7(11)» es del acorde
+    while (raw.endsWith(')') && (raw.match(/\(/g) || []).length < (raw.match(/\)/g) || []).length) raw = raw.slice(0, -1);
     const ac = leerAcorde(raw);
     if (ac) { toks.push({ texto: raw, col: m.index + pre, ac }); alguno = true; }
     else if (NO_ACORDE.test(m[0])) toks.push({ texto: m[0], col: m.index, ac: null });

@@ -294,7 +294,7 @@ acordes, sólo cambia la tabla de figuras.
   cuando el overlay sube hasta arriba.
 - **El cancionero** (`src/cancionero.js`): sin IA, mapa inverso de
   `nombreAcorde` sobre las figuras del modo (el más barato en dedos), tonalidad
-  deducida. Dibujos en `src/manos-cancionero.js`, **generado** por
+  deducida. **Acordes con paréntesis** (28 nov 2026: `F#m7(11)`, `Bm7(5-)`, `A7(9)` de Cifra Club dejaban la línea entera sin manos): `sufijoRaro()` lee lo de afuera del paréntesis con ≈ y la quinta bajada como m7♭5; `tokensDeAcordes` sólo corta el «)» final si sobra. Hay que mantener la misma función en la copia del Lab (`estudioprompt/public/lab/cancionero/index.html`). Dibujos en `src/manos-cancionero.js`, **generado** por
   `scripts/genera-manos-cancionero.py` a partir de la lámina (cambia el dedo
   doblado por el estirado, girado según cada mano). ⚠️ Si cambia la lámina,
   volver a correrlo. Enlaces y capturas van a `/lab/cancionero/leer`, que sólo

@@ -11,7 +11,7 @@ Las fechas salen del historial de git.
 
 - Cuando el acorde de la canción no se llama igual que el que toca Repique
   Code, el de la canción va en **azul** sobre su sílaba y el de Repique Code en
-  **rojo** justo encima. Pasa con los sostenidos (A# en la canción = B♭ en el
+  **naranja** (el color de siempre) justo encima. Pasa con los sostenidos (A# en la canción = B♭ en el
   instrumento: la misma nota) y con los acordes que el instrumento simplifica
   (F#m7(11) suena F♯m7). Reemplaza al «≈». Si coinciden, queda como siempre.
 - Los nombres latinos se leen bien: «Do» ya no se toma por Re disminuido, y

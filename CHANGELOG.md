@@ -7,7 +7,17 @@ Las fechas salen del historial de git.
 
 ---
 
-## 28 noviembre 2026 · Cancionero: la canción en azul, lo que suena en naranja
+## 29 noviembre 2026 · Cancionero: la canción entera, sin tener que bajar
+
+- Las manos ya no van encima de cada acorde (cada renglón de acordes era tres
+  veces más alto que uno de letra): van **una vez por acorde, en una leyenda
+  arriba**, con el nombre de la canción en azul y el que suena en naranja cuando
+  no coinciden. Abajo, la canción como un cancionero de papel.
+- Dentro de la guía, renglones un poco más juntos.
+- Si en una columna no entra en la pantalla, **se abre como un libro**: dos
+  columnas y el panel más ancho. Cada renglón de acordes queda pegado a su letra.
+
+ · Cancionero: la canción en azul, lo que suena en naranja
 
 - Cuando el acorde de la canción no se llama igual que el que toca Repique
   Code, el de la canción va en **azul** sobre su sílaba y el de Repique Code en

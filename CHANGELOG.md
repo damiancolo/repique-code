@@ -9,15 +9,15 @@ Las fechas salen del historial de git.
 
 ## 29 noviembre 2026 · Cancionero: la canción entera, sin tener que bajar
 
-- Las manos ya no van encima de cada acorde (cada renglón de acordes era tres
-  veces más alto que uno de letra): van **una vez por acorde, en una leyenda
-  arriba**, con el nombre de la canción en azul y el que suena en naranja cuando
-  no coinciden. Abajo, la canción como un cancionero de papel.
-- Dentro de la guía, renglones un poco más juntos.
+- Todo más comprimido, **con la manito sobre cada acorde** (se probó una
+  leyenda arriba con cada mano una sola vez y se descartó: la mano en su lugar es
+  fundamental). Manos más chicas, renglones más juntos, las líneas en blanco
+  seguidas se juntan en un hueco chico, y el naranja va **al lado** del azul
+  cuando hay lugar antes del acorde siguiente (si no, encima, como antes).
 - Si en una columna no entra en la pantalla, **se abre como un libro**: dos
   columnas y el panel más ancho. Cada renglón de acordes queda pegado a su letra.
 
- · Cancionero: la canción en azul, lo que suena en naranja
+## 28 noviembre 2026 · Cancionero: la canción en azul, lo que suena en naranja
 
 - Cuando el acorde de la canción no se llama igual que el que toca Repique
   Code, el de la canción va en **azul** sobre su sílaba y el de Repique Code en

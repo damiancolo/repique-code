@@ -43,10 +43,10 @@ function triadaDe(suf) {
 }
 // Primero los nombres latinos (28 nov 2026): antes «Do» se leía como D con
 // sufijo «o» (= disminuido) y «DOm» de LaCuerda no se leía. En mayúsculas o no:
-// Do, DO, Sol, SOL, Lam, LAm, Sib. Si como latino no da un acorde (Fadd9 no es
+// Do, DO, Sol, SOL, Lam, LAm, Sib. Con mayúscula: «la», «mi», «si» de la letra no son acordes. Si como latino no da un acorde (Fadd9 no es
 // «Fa» + «dd9»), se prueba en cifrado americano.
 function leerAcorde(tok) {
-  const lat = tok.match(/^(Do|Re|Mi|Fa|Sol|La|Si)([#b♯♭]?)(.*)$/i);
+  const lat = tok.match(/^(D[Oo]|R[Ee]|M[Ii]|F[Aa]|S[Oo][Ll]|L[Aa]|S[Ii])([#b♯♭]?)(.*)$/);
   if (lat) {
     const letra = LATINO_A[lat[1][0].toUpperCase() + lat[1].slice(1).toLowerCase()];
     const r = acordeDe(letra, lat[2], lat[3]);
@@ -181,15 +181,17 @@ function sinTablaturas(lineas) {
     const cerca = [i - 2, i - 1, i + 1, i + 2].some(j => tab[j]);
     if (cerca && lineas[i].trim()) fuera[i] = true;
   }
-  // El rótulo de arriba del bloque («Introducción:», «Intro», «Solo:», «Riff»)
+  // Los rótulos de la tablatura: «Parte 1 de 3» (Cifra Club) siempre, y el
+  // rótulo de arriba del bloque («Introducción:», «[Tab - Interlúdio]»,
+  // «[Riff Final]», «Solo», «Punteo», «Dedilhado») si lo que sigue es tablatura
+  const parte = l => /^\s*parte\s+\d+\s+de\s+\d+\s*$/i.test(l);
+  const rotulo = l => /^\s*\[?\s*(tab\b|tablatura|riff|solo|punteo|dedilhado|arreglo|arranjo|interl[uú]dio|intro(ducci[oó]n|du[cç][aã]o)?|final)[^\]a-z0-9]*[^\]]{0,24}\]?\s*:?\s*$/i.test(l);
+  for (let i = 0; i < lineas.length; i++) if (parte(lineas[i])) fuera[i] = true;
   for (let i = 0; i < lineas.length; i++) {
-    if (!tab[i] || (i > 0 && tab[i - 1])) continue;
-    for (let j = i - 1; j >= 0 && j >= i - 3; j--) {
-      const t = lineas[j].trim();
-      if (!t) continue;
-      if (/^\[?\s*(intro(ducci[oó]n)?|solo|riff|punteo|arreglo|tab(latura)?|interludio|final)\b[^a-z]*$/i.test(t)) fuera[j] = true;
-      break;
-    }
+    if (!rotulo(lineas[i])) continue;
+    let j = i + 1;
+    while (j < lineas.length && (!lineas[j].trim() || parte(lineas[j]))) j++;
+    if (tab[j]) fuera[i] = true;
   }
   const quedan = lineas.filter((_, i) => !fuera[i]);
   // Sin renglones en blanco amontonados donde estaba la tablatura
@@ -359,7 +361,7 @@ function pintarCancion() {
       // ¿Entra el naranja al lado, antes del acorde siguiente?
       const sigTok = f.toks.find(o => o.col > tok.col);
       const libre = (sigTok ? sigTok.col : Infinity) - (tok.col + tok.texto.length);
-      const alLado = distinto && libre >= [...r.cifrado].length + 1;
+      const alLado = distinto && libre >= [...r.cifrado].length + 2;
       if (distinto && !alLado) filaDistinta = true;
       const rojo = distinto
         ? (alLado

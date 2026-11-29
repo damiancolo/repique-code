@@ -1105,6 +1105,8 @@
     #mapa-overlay.cantar #cancionero-caja { display: block; }
     #cancionero-iframe { width: 100%; height: 96px; border: 0; display: block; background: transparent; color-scheme: normal; }
     #mapa-overlay.cantar.con-cancion { width: clamp(320px, 34vw, 520px); opacity: 1; }
+    /* 29 nov 2026: si la canción no entra en una columna, se abre como un libro */
+    #mapa-overlay.cantar.con-cancion.libro { width: clamp(560px, 60vw, 940px); }
     /* La transparencia de la canción la pone su propio fondo (crema al 72 %),
        no la opacidad del panel: así la letra queda nítida. */
     #mapa-overlay.cantar.con-cancion #mapa-caja { background: transparent; }

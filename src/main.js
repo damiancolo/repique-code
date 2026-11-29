@@ -2867,6 +2867,10 @@ async function init() {
     const fr = document.getElementById('cancionero-iframe');
     if (!fr || e.source !== fr.contentWindow || !d || d.tipo !== 'cancionero-alto') return;
     document.getElementById('mapa-overlay').classList.toggle('con-cancion', !!d.conCancion);
+    document.getElementById('mapa-overlay').classList.toggle('libro', !!d.libro);
+    // 29 nov 2026: el panel mide lo que mide la canción (sin aire a la derecha)
+    const ov = document.getElementById('mapa-overlay');
+    ov.style.width = (d.conCancion && d.ancho) ? Math.max(220, Math.min(Number(d.ancho), window.innerWidth * 0.62)) + 'px' : '';
     const tope = window.innerHeight - 64;   // la barra del mapa y un margen
     fr.style.height = Math.max(60, Math.min(Number(d.alto) || 0, tope)) + 'px';
   });

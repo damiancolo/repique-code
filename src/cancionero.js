@@ -110,7 +110,6 @@ function cifradoDe(texto, ac) {
 }
 const CIFRA_S = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const CIFRA_B = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-const LINEA_ROJA = GUIA ? 14 : 18;
 
 // ── El mapa inverso: qué figura da cada acorde, en cada tonalidad ────────────
 function pcSuf(c) {
@@ -163,6 +162,7 @@ function deducirTono(acordes) {
 
 // ── Pintar ────────────────────────────────────────────────────────────────────
 let cancion = '';
+let chCache = 7;
 let tonoAvisado = null;
 
 function anchoCaracter() {
@@ -182,12 +182,19 @@ function pintar() {
   pintarCancion();
   const hay = !!$('cancion').querySelector('.fila-ac');
   $('cancion').style.display = (hay && oculta) ? 'none' : '';
+  document.documentElement.classList.toggle('con-cancion', hay && !oculta);
+  if (hay) decidirLibro();
   $('b-guia').classList.toggle('visible', hay && !oculta);
   $('b-cancion').classList.toggle('visible', hay && oculta);
   avisarAlto();
 }
 $('b-guia').addEventListener('click', () => { oculta = true; pintar(); });
 $('b-cancion').addEventListener('click', () => { oculta = false; pintar(); });
+$('b-editar').addEventListener('click', () => {
+  const ed = document.documentElement.classList.toggle('editando');
+  if (ed) { $('caja').focus(); $('caja').select(); }
+  avisarAlto();
+});
 
 // Dentro de la guía: le cuenta al instrumento cuánto mide y si ya hay canción,
 // para que la guía pase a ser la canción (y vuelva a ser la guía al borrarla)
@@ -197,7 +204,23 @@ function avisarAlto() {
   // Se mide el contenido (main), no el documento: el documento nunca es más bajo
   // que el iframe, y así la caja no se achicaría al borrar la canción
   const alto = Math.ceil(document.querySelector('main').getBoundingClientRect().height);
-  window.parent.postMessage({ tipo: 'cancionero-alto', alto, conCancion }, '*');
+  window.parent.postMessage({ tipo: 'cancionero-alto', alto, conCancion, libro: conCancion && libro, ancho: conCancion ? anchoNecesario() : 0 }, '*');
+}
+
+// Lo que de verdad ocupa la canción a lo ancho (la línea más larga, o el último
+// acorde con su mano), para que el panel no tenga aire a la derecha
+function anchoNecesario() {
+  const c = $('cancion');
+  const ch = chCache;
+  let col = 0;
+  c.querySelectorAll('.linea').forEach(l => { col = Math.max(col, l.textContent.length * ch); });
+  c.querySelectorAll('.fila-ac > span').forEach(sp => { col = Math.max(col, sp.offsetLeft + sp.offsetWidth); });
+  // La cabeza: lo que miden de verdad sus textos (#tono-mini estira con flex)
+  const cab = [...document.querySelectorAll('.cabeza-guia > *')].filter(e => e.offsetWidth)
+    .reduce((a, e) => { const r = document.createRange(); r.selectNodeContents(e);
+      return a + Math.max(r.getBoundingClientRect().width, e.id === 'tono-mini' ? 0 : e.offsetWidth) + 6; }, 0) + 16;
+  const pad = 14;
+  return Math.ceil(Math.max(libro ? col * 2 + 17 : col, cab) + pad);
 }
 
 function pintarCancion() {
@@ -218,11 +241,36 @@ function pintarCancion() {
   }
 
   const ch = anchoCaracter();
-  const MANO = GUIA ? 54 : 84;
+  chCache = ch;
+  const MANO = GUIA ? 44 : 72;   // 29 nov 2026: más chicas, para que entre más canción
   document.documentElement.style.setProperty('--mano', MANO + 'px');
+  $('tono-mini').innerHTML = `Tonalidad <b>${t.nombre} (${t.cifrado})</b>`;
   const cabeza = `<div class="tono">${CANTAR ? 'Modo cantar · ' : ''}Tonalidad en Repique Code: <b>${t.nombre} (${t.cifrado})</b></div>`;
-  $('cancion').innerHTML = cabeza + filas.map(f => {
-    if (!f.toks) return `<div class="linea">${esc(f.l) || ' '}</div>`;
+  // 29 nov 2026 (pedido de Damián: «me cuesta tener que bajar»): todo lo más
+  // comprimido posible sin perder la manito sobre cada acorde. Las líneas en
+  // blanco seguidas se juntan en un hueco chico; el nombre de lo que suena va al
+  // lado del de la canción si hay lugar antes del acorde siguiente, y sólo si no
+  // lo hay suma un renglón; cada renglón de acordes va pegado a su letra (.par)
+  // para que al abrirse en dos columnas no queden separados.
+  const LINEA = GUIA ? 13 : 17;
+  const bloques = [];
+  let enBlanco = false;
+  for (let i = 0; i < filas.length; i++) {
+    const f = filas[i];
+    if (!f.toks) {
+      if (!f.l.trim()) { if (!enBlanco) bloques.push('<div class="hueco"></div>'); enBlanco = true; continue; }
+      enBlanco = false;
+      bloques.push(`<div class="linea">${esc(f.l)}</div>`); continue;
+    }
+    enBlanco = false;
+    let html = filaAcordes(f);
+    const sig = filas[i + 1];
+    if (sig && !sig.toks && sig.l.trim()) { html += `<div class="linea">${esc(sig.l)}</div>`; i++; }
+    bloques.push(`<div class="par">${html}</div>`);
+  }
+  $('cancion').innerHTML = cabeza + `<div class="cuerpo">${bloques.join('')}</div>`;
+
+  function filaAcordes(f) {
     // El nombre del acorde va EXACTO en su columna, como en el cancionero
     // original, para que caiga sobre la sílaba que le toca. Las manos van en
     // una franja encima, en el mismo orden; si los acordes están muy juntos
@@ -230,7 +278,10 @@ function pintarCancion() {
     // entrar en el ancho, y si aun así no les alcanza el hueco, se corren a la
     // derecha sin pisarse. Antes la mano iba al lado del nombre y empujaba los
     // acordes siguientes, que terminaban en otro renglón, lejos de su letra.
-    const ancho = Math.max(120, $('cancion').clientWidth - 4);
+    // En dos columnas, el ancho es el de una columna
+    // En la guía, de un ancho fijo: el panel toma el ancho de la canción y, si
+    // las manos dependieran del panel, se achicarían cada vez
+    const ancho = GUIA ? 380 : Math.max(120, $('cancion').clientWidth - 4);
     const conMano = f.toks.filter(tok => tok.ac && !resolver(tok.ac, tono).fuera);
     const x0 = conMano.length ? conMano[0].col * ch : 0;
     const w = conMano.length
@@ -248,19 +299,44 @@ function pintarCancion() {
       // 28 nov 2026 (pedido de Damián): si el acorde de la canción no se llama
       // igual que el que toca Repique Code —A# y B♭, que son la misma nota, o un
       // F#m7(11) que suena F#m—, el de la canción va en AZUL sobre su sílaba y el
-      // de Repique Code en NARANJA (el color de siempre) debajo de las manos. Así se lee la canción que es
+      // de Repique Code en NARANJA (el color de siempre), al lado o debajo de las manos. Así se lee la canción que es
       // y a la vez lo que está sonando. Si coinciden, queda como siempre.
       const distinto = r.aprox || cifradoDe(tok.texto, tok.ac) !== r.cifrado;
-      if (distinto) filaDistinta = true;
-      const rojo = distinto ? `<span class="ac-rc" style="left:${x.toFixed(1)}px" title="Lo que suena en Repique Code">${esc(r.cifrado)}</span>` : '';
+      // ¿Entra el naranja al lado, antes del acorde siguiente?
+      const sigTok = f.toks.find(o => o.col > tok.col);
+      const libre = (sigTok ? sigTok.col : Infinity) - (tok.col + tok.texto.length);
+      const alLado = distinto && libre >= [...r.cifrado].length + 1;
+      if (distinto && !alLado) filaDistinta = true;
+      const rojo = distinto
+        ? (alLado
+          ? `<span class="ac-rc al-lado" style="left:${((tok.col + tok.texto.length + 1) * ch).toFixed(1)}px" title="Lo que suena en Repique Code">${esc(r.cifrado)}</span>`
+          : `<span class="ac-rc" style="left:${x.toFixed(1)}px" title="Lo que suena en Repique Code">${esc(r.cifrado)}</span>`)
+        : '';
       return `<span class="ac${distinto ? ' distinto' : ''}" style="left:${x.toFixed(1)}px"><span class="nom">${esc(tok.texto)}</span></span>`
         + `<span class="mano-ac" style="left:${xm.toFixed(1)}px;width:${w.toFixed(1)}px">${MANOS[`${r.figura}|${r.comp}|${r.inv ? 1 : 0}`]}</span>` + rojo;
     }).join('');
     // Con algún acorde distinto, la fila crece una línea para el rojo
-    const extra = filaDistinta ? LINEA_ROJA : 0;
-    const alto = conMano.length ? Math.round(w * 0.65) + 16 + extra : 18;
-    return `<div class="fila-ac${filaDistinta ? ' con-rojo' : ''}" style="height:${alto}px;min-width:${Math.ceil(Math.max(finMano, 0))}px">${piezas}</div>`;
-  }).join('');
+    const extra = filaDistinta ? LINEA : 0;
+    const alto = conMano.length ? Math.ceil(w * 0.64) + LINEA + extra : LINEA + 2;
+    return `<div class="fila-ac${filaDistinta ? ' con-rojo' : ''}" style="height:${alto}px;min-width:${Math.ceil(Math.max(finMano, 0))}px;--linea:${LINEA}px">${piezas}</div>`;
+  }
+}
+
+
+// Dos columnas «como un libro» sólo si en una columna no entra en la pantalla
+// del instrumento. Se decide una vez por canción (si no, ensanchar y volver a
+// medir podría ir y venir).
+let libro = false, libroPara = null;
+function decidirLibro() {
+  if (!GUIA || window.parent === window) return;
+  if (libroPara === cancion) return;
+  libroPara = cancion;
+  libro = false;
+  document.documentElement.classList.remove('libro');
+  let tope = 0;
+  try { tope = window.parent.innerHeight - 64; } catch { return; }
+  const alto = document.querySelector('main').getBoundingClientRect().height;
+  if (alto > tope) { libro = true; document.documentElement.classList.add('libro'); }
 }
 
 // ── Una sola caja: enlace, captura o texto ───────────────────────────────────
@@ -301,6 +377,7 @@ function desdeCaja() {
   if (/^https?:\/\/\S+$/.test(v)) { leer({ url: v }, 'Leyendo la página…'); return; }
   cancion = $('caja').value;
   oculta = false;
+  document.documentElement.classList.remove('editando');
   pintar();
 }
 

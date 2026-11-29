@@ -56,7 +56,15 @@ function leerAcorde(tok) {
   return m ? acordeDe(m[1], m[2], m[3]) : null;
 }
 function acordeDe(letra, acc, suf) {
-  suf = suf.replace(/\/.*$/, '');           // el bajo no cambia la figura
+  // El bajo no cambia la figura, pero se guarda: si el acorde no está en la
+  // tonalidad, el del bajo puede estarlo (F#/D en Sol → D)
+  const mb = suf.match(/\/\s*([A-G])([#b♯♭]?)/);
+  const bajo = mb ? ((LETRA_PC[mb[1]] + alter(mb[2])) % 12 + 12) % 12 : null;
+  const r = acordeSinBajo(letra, acc, suf.replace(/\/.*$/, ''));
+  if (r && bajo !== null && bajo !== r.pc) r.bajo = bajo;
+  return r;
+}
+function acordeSinBajo(letra, acc, suf) {
   const pc = ((LETRA_PC[letra] + alter(acc)) % 12 + 12) % 12;
   if (suf in EXACTOS) return { pc, tipo: EXACTOS[suf], exacto: true };
   if (APROX.has(suf)) return { pc, tipo: triadaDe(suf), exacto: false };
@@ -138,6 +146,15 @@ function resolver(ac, tono) {
   for (const tri of [...parecidos, triadaDe(ac.tipo), '', 'm', 'dim']) {
     const r = mapa[ac.pc + '|' + tri];
     if (r) return { ...r, aprox: true };
+  }
+  // 29 nov 2026: un acorde con bajo que no está en la tonalidad (F#/D en Sol,
+  // de «Milonga de ojos dorados») se toca con el acorde del bajo, que sí está:
+  // va en azul con el que suena en naranja, como cualquier aproximado
+  if (ac.bajo != null) {
+    for (const tri of ['', 'm']) {
+      const r = mapa[ac.bajo + '|' + tri];
+      if (r) return { ...r, aprox: true };
+    }
   }
   return { fuera: true };
 }

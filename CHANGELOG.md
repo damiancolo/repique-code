@@ -7,6 +7,13 @@ Las fechas salen del historial de git.
 
 ---
 
+## 29 noviembre 2026 · Cancionero: acordes con bajo
+
+- Un acorde con bajo que no está en la tonalidad (**F#/D** en Sol, de «Milonga
+  de ojos dorados») salía sin mano. Ahora se toca con el acorde del bajo, que sí
+  está (D): la canción en azul y lo que suena en naranja, como los demás
+  aproximados.
+
 ## 29 noviembre 2026 · Cancionero: la canción entera, sin tener que bajar
 
 - Todo más comprimido, **con la manito sobre cada acorde** (se probó una

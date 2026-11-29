@@ -144,6 +144,26 @@ function medirMenique(mano) {
   return { arriba: _meniqueArriba, razon, punto: mano[20], base: mano[17] };
 }
 
+// ─── Pinza: pulgar contra índice, en proporción a la mano ─────────────────────
+//
+// La distancia de las yemas (4–8) dividida por el largo de la palma (0–9) de la
+// MISMA mano: así no depende de lo cerca que esté la mano de la cámara.
+// Calibrado para coincidir con el umbral viejo (0,07) a la distancia de siempre,
+// con la palma en ~0,18 de la imagen. Con histéresis por ranura, como el mayor:
+// cerrar exige juntar bien, abrir exige separar, y en el medio se mantiene.
+const PINZA_CIERRA = 0.38; // por debajo → pinza
+const PINZA_ABRE   = 0.50; // por encima → suelta
+const _pinzaCerrada = [false, false];
+
+function medirPinza(mano, ranura) {
+  const d = (a, b) => Math.hypot(mano[a].x - mano[b].x, mano[a].y - mano[b].y);
+  const palma = d(0, 9);
+  const razon = palma > 0.001 ? d(4, 8) / palma : 9;
+  if (razon < PINZA_CIERRA)     _pinzaCerrada[ranura] = true;
+  else if (razon > PINZA_ABRE)  _pinzaCerrada[ranura] = false;
+  return { cerrada: _pinzaCerrada[ranura], razon };
+}
+
 /**
  * Calcula parámetros gestuales a partir de las dos manos.
  * @returns {{ ancho, centroY, area, puntos, forma, mayores, menique }}
@@ -186,14 +206,14 @@ export function calcularGestos(manos) {
   const ysA = ptsArea.map(p => p.y);
   const area = (Math.max(...xsA) - Math.min(...xsA)) * (Math.max(...ysA) - Math.min(...ysA));
 
-  // Pinza: pulgar e índice muy juntos en una mano → La / Si
-  function pinzaDist(mano) {
-    const dx = mano[4].x - mano[8].x;
-    const dy = mano[4].y - mano[8].y;
-    return Math.sqrt(dx * dx + dy * dy);
-  }
-  const derPinza = pinzaDist(manoDer) < 0.07;
-  const izqPinza = pinzaDist(manoIzq) < 0.07;
+  // Pinza: pulgar e índice muy juntos en una mano → La / Si.
+  // Medida en proporción a la palma de esa mano (ver medirPinza): antes era una
+  // distancia fija (0,07 de la imagen), que cerca de la cámara no se alcanzaba
+  // nunca y lejos se cumplía sola.
+  const pinzaIzq = medirPinza(manoIzq, 0);
+  const pinzaDer = medirPinza(manoDer, 1);
+  const derPinza = pinzaDer.cerrada;
+  const izqPinza = pinzaIzq.cerrada;
 
   // Do₂: pulgares significativamente más altos que índices en ambas manos
   const derPulgarArriba = manoDer[4].y < manoDer[8].y - 0.10;
@@ -235,7 +255,8 @@ export function calcularGestos(manos) {
     forma = clasificarForma(puntos);
   }
 
-  return { ancho, centroY, area, puntos, forma, dosPinzas, subtipoAcid, mayores, menique };
+  const diag = { ...angulosForma(puntos), pinzaIzq: pinzaIzq.razon, pinzaDer: pinzaDer.razon };
+  return { ancho, centroY, area, puntos, forma, dosPinzas, subtipoAcid, mayores, menique, diag };
 }
 
 // ─── Clasificación geométrica ────────────────────────────────────────────────
@@ -309,6 +330,20 @@ function sonLadosIguales(pts, tol = 0.28) {
   ];
   const avg = lados.reduce((a, b) => a + b, 0) / 4;
   return lados.every(l => Math.abs(l - avg) / avg < tol);
+}
+
+// Para la lectura de diagnóstico: cuánto se apartan de ser paralelos los dos
+// pares de lados, en grados. La tolerancia de sonParalelos (0,22) son ~12,7°.
+export const GRADOS_TOLERANCIA = Math.asin(0.22) * 180 / Math.PI;
+function angulosForma(pts) {
+  if (!pts || pts.length !== 4) return { bases: null, lados: null };
+  const ang = (v1, v2) => {
+    const l1 = len2(v1), l2 = len2(v2);
+    if (l1 < 1e-6 || l2 < 1e-6) return null;
+    return Math.asin(Math.min(1, Math.abs(cross2(v1, v2)) / (l1 * l2))) * 180 / Math.PI;
+  };
+  const [p0, p1, p2, p3] = pts;
+  return { bases: ang(vec(p1, p2), vec(p3, p0)), lados: ang(vec(p0, p1), vec(p2, p3)) };
 }
 
 /**

@@ -7,6 +7,19 @@ Las fechas salen del historial de git.
 
 ---
 
+## 29 noviembre 2026 · Acordes que entran antes
+
+- La **pinza** se mide en proporción a la mano (yemas sobre palma), no con una
+  distancia fija de la imagen. Antes, con las manos cerca de la cámara costaba
+  cerrarla (por eso las dos pinzas tardaban) y lejos se cerraba sola. Tiene
+  histéresis: cierra por debajo de 0,38 y suelta por encima de 0,50.
+- Un **dedo mayor** que entra y sale mientras se arma la figura ya no reinicia
+  la espera: la figura y los dedos se comprometen por separado (los dedos en
+  60 ms en vez de 100).
+- `?diag=1`: lectura en pantalla de qué ve el reconocedor — la figura, cuánto
+  se apartan de ser paralelos las bases y los lados (entra por debajo de ~13°),
+  las dos pinzas y lo que tardó en entrar el último acorde.
+
 ## 29 noviembre 2026 · Cancionero: acordes con bajo y sin tablaturas
 
 - Las **tablaturas** (E|---0---|…) no se pueden tocar con las manos: el

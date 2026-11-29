@@ -156,8 +156,21 @@ async function init() {
   // se cierra una mano antes que la otra, y sin esta espera sonaría un instante
   // el acorde de esa pinza sola antes de la tónica.
   const ACORDE_MS_PINZA = 230;
+  // ?diag=1: lectura en pantalla de qué ve el reconocedor (ángulos, pinzas,
+  // demora del último acorde), para diagnosticar figuras que no entran.
+  const DIAG = new URLSearchParams(location.search).has('diag');
+  // Los dedos (mayores, meñique) se comprometen aparte y más rápido que la
+  // figura: antes, cualquier cambio del mayor mientras se armaba la figura
+  // reiniciaba la espera entera, y un dedo corazón relajado que entraba y salía
+  // del umbral podía demorar el acorde varias veces 100 ms.
+  const ACORDE_MS_DEDOS = 60;
+  const ACORDE_LECTURAS_DEDOS = 2;
   let _acCandidato = null, _acDesde = 0, _acLecturas = 0;
+  let _acFigura = null, _acFigDesde = 0, _acFigLecturas = 0;
   let _acVistoEn   = 0;
+  // Para la lectura de diagnóstico (?diag=1): lo que tardó en entrar el último
+  // acorde, desde que la figura se vio por primera vez.
+  let _acDemora = null;
   let _acSonando   = null;
   const mismoAcorde = (a, b) => a && b && a.grado === b.grado
     && a.registro === b.registro && a.complemento === b.complemento
@@ -213,6 +226,7 @@ async function init() {
 
   function resetAcordes() {
     _acCandidato = null; _acLecturas = 0; _acSonando = null;
+    _acFigura = null; _acFigLecturas = 0;
     vistaAcordes = modoAcordes ? { activo: true } : null;
   }
 
@@ -257,19 +271,33 @@ async function init() {
     if (lectura) _acVistoEn = ahora;
     // Dentro de la gracia no se toca nada: sostiene lo último que sonaba
     if (!lectura) {
-      if (ahora - _acVistoEn >= ACORDE_GRACIA) { _acCandidato = null; _acLecturas = 0; }
+      if (ahora - _acVistoEn >= ACORDE_GRACIA) {
+        _acCandidato = null; _acLecturas = 0; _acFigura = null; _acFigLecturas = 0;
+      }
       return;
     }
 
-    if (!mismoAcorde(_acCandidato, lectura)) { _acCandidato = lectura; _acDesde = ahora; _acLecturas = 1; return; }
+    // Dos esperas a la vez: la FIGURA (grado y registro) con la espera de
+    // siempre, y los DEDOS (el acorde entero) con una más corta. Cambiar un
+    // dedo no reinicia la espera de la figura.
+    if (!_acFigura || _acFigura.grado !== lectura.grado || _acFigura.registro !== lectura.registro) {
+      _acFigura = { grado: lectura.grado, registro: lectura.registro };
+      _acFigDesde = ahora; _acFigLecturas = 0;
+    }
+    _acFigLecturas++;
+    if (!mismoAcorde(_acCandidato, lectura)) { _acCandidato = lectura; _acDesde = ahora; _acLecturas = 0; }
     _acLecturas++;
 
     const espera = (modoCantar && (forma === 'la' || forma === 'si')) ? ACORDE_MS_PINZA : ACORDE_MS;
-    if (ahora - _acDesde < espera || _acLecturas < ACORDE_LECTURAS) return;
+    if (ahora - _acFigDesde < espera || _acFigLecturas < ACORDE_LECTURAS) return;
+    if (ahora - _acDesde < Math.min(espera, ACORDE_MS_DEDOS) || _acLecturas < ACORDE_LECTURAS_DEDOS) return;
 
     // Comparar el ACORDE que va a sonar, no el gesto: si la mano tiembla entre
     // dos posturas que dan lo mismo, no pasa absolutamente nada.
     if (mismoAcorde(_acSonando, lectura)) return;
+    if (!_acSonando || _acSonando.grado !== lectura.grado || _acSonando.registro !== lectura.registro) {
+      _acDemora = Math.round(ahora - _acFigDesde);
+    }
     _acSonando = { ...lectura };
     _registradoEn = ahora;
     sonarAcorde(frecuenciasAcorde(tonalidad, lectura.grado, lectura.registro, lectura.complemento, lectura.invertido));
@@ -1632,7 +1660,7 @@ async function init() {
       renderBaile(dt);
     } else {
       // ── Modo normal ────────────────────────────────────────────────────────
-      const { ancho, centroY, area, puntos, forma, dosPinzas, subtipoAcid, mayores, menique } = calcularGestos(manos);
+      const { ancho, centroY, area, puntos, forma, dosPinzas, subtipoAcid, mayores, menique, diag } = calcularGestos(manos);
       if (forma && forma !== 'dos_triangulos') _formaVistaEn = performance.now();
       // Meñique derecho arriba = el acorde (o la tercera, en notas) se invierte
       const invertido = !!(menique && menique.arriba);
@@ -1781,7 +1809,8 @@ async function init() {
       state.reservaDerecha = reservaCancionero();
       const _pr = panelEl.getBoundingClientRect();
       state.panel = { top: _pr.top, bottom: _pr.bottom, right: _pr.right };
-      renderFrame(ctx, video, canvas, manos, puntos, formaConfirmada, vistaAcordes, mayores, menique);
+      renderFrame(ctx, video, canvas, manos, puntos, formaConfirmada, vistaAcordes, mayores, menique,
+        DIAG && diag ? { ...diag, leida: forma, demora: _acDemora } : null);
       // Limpiar paint canvas en modo normal
       ctxPaint.clearRect(0, 0, canvasPaint.width, canvasPaint.height);
     }

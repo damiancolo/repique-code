@@ -2,7 +2,7 @@
  * render.js — Video + overlay monocromático (sin shadowBlur para rendimiento móvil)
  */
 
-import { PUNTA_IDS } from './hands.js';
+import { PUNTA_IDS, GRADOS_TOLERANCIA } from './hands.js';
 import { state } from './state.js';
 
 // Sin shadowBlur — rojo para el cuadrilátero, resto monocromático
@@ -133,7 +133,7 @@ function ladoArqueado(ctx, a, b, panza, centro) {
   ctx.quadraticCurveTo(mx + nx * d, my + ny * d, b[0], b[1]);
 }
 
-export function renderFrame(ctx, video, canvas, manos, puntosGesto, forma, acordes, mayores, menique) {
+export function renderFrame(ctx, video, canvas, manos, puntosGesto, forma, acordes, mayores, menique, diag = null) {
   const w = canvas.width;
   const h = canvas.height;
 
@@ -214,6 +214,21 @@ export function renderFrame(ctx, video, canvas, manos, puntosGesto, forma, acord
       ctx.fillStyle = 'rgba(255,255,255,0.28)';
       ctx.font = '300 11px "Space Grotesk", system-ui, sans-serif';
       ctx.fillText(`meñique der ${menique.razon.toFixed(2)}${menique.arriba ? ' ▲' : ' ▾'}`, xd, y + 78);
+    }
+    // ?diag=1 — qué le falta a cada figura para entrar. Los ángulos son cuánto
+    // se apartan de ser paralelos los dos pares de lados (entra por debajo de
+    // GRADOS_TOLERANCIA); la pinza, yemas sobre palma (cierra por debajo de 0,38).
+    if (diag) {
+      const g = v => v == null ? '–' : `${Math.round(v)}°${v < GRADOS_TOLERANCIA ? ' ✓' : ''}`;
+      const lineas = [
+        `ve: ${diag.leida || 'nada'}`,
+        `bases ${g(diag.bases)}   lados ${g(diag.lados)}   (≤ ${Math.round(GRADOS_TOLERANCIA)}°)`,
+        `pinza izq ${diag.pinzaIzq.toFixed(2)}   der ${diag.pinzaDer.toFixed(2)}   (< 0.38)`,
+        `último acorde: ${diag.demora == null ? '–' : diag.demora + ' ms'}`,
+      ];
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '300 12px "JetBrains Mono", ui-monospace, monospace';
+      lineas.forEach((l, i) => ctx.fillText(l, xd, y + 98 + i * 16));
     }
     ctx.textAlign = 'left';
   }

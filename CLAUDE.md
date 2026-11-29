@@ -220,6 +220,17 @@ dentro de un mismo estado. Para comprobar que una capa entra hay que mirar el
   valores**). Grave = sin tercera y una octava abajo. ⚠️ El disminuido es la
   excepción: su «quinta» es un trítono y a 90 Hz es barro, así que baja sólo la
   fundamental.
+- **La figura y los dedos se comprometen aparte** (29 nov 2026): la figura
+  (grado + registro) con `ACORDE_MS`/`ACORDE_LECTURAS`; el acorde entero
+  (mayores, meñique) con `ACORDE_MS_DEDOS` 60 y 2 lecturas. Así un mayor que
+  parpadea mientras se arma la figura no reinicia la espera de la figura.
+- **Pinza proporcional** (`hands.js:medirPinza`, 29 nov 2026): yemas 4–8 sobre
+  palma 0–9, con histéresis por mano (`PINZA_CIERRA` 0,38, `PINZA_ABRE` 0,50).
+  Antes era 0,07 absoluto de la imagen: cerca de la cámara no se cerraba nunca.
+  ⚠️ Umbrales calibrados en papel (equivalen al 0,07 con la palma en ~0,18);
+  afinarlos con `?diag=1`, que muestra en pantalla la figura que se ve, los
+  ángulos de bases y lados contra la tolerancia (~12,7°), las dos pinzas y la
+  demora del último acorde.
 - **Compromiso por TIEMPO y por lecturas a la vez** (`ACORDE_MS`=100,
   `ACORDE_LECTURAS`=3, `ACORDE_GRACIA`=50). Sólo por cuadros el instrumento
   respondería distinto en cada máquina; sólo por tiempo, una cámara lenta se

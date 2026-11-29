@@ -7,7 +7,11 @@ Las fechas salen del historial de git.
 
 ---
 
-## 29 noviembre 2026 · Cancionero: acordes con bajo
+## 29 noviembre 2026 · Cancionero: acordes con bajo y sin tablaturas
+
+- Las **tablaturas** (E|---0---|…) no se pueden tocar con las manos: el
+  cancionero las saca, con su rótulo («Introducción:», «Solo:», «Riff») y los
+  «2x» sueltos. Queda sólo lo que sirve: acordes y letra.
 
 - Un acorde con bajo que no está en la tonalidad (**F#/D** en Sol, de «Milonga
   de ojos dorados») salía sin mano. Ahora se toca con el acorde del bajo, que sí

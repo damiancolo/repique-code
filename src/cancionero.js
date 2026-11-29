@@ -159,6 +159,43 @@ function resolver(ac, tono) {
   return { fuera: true };
 }
 /** La tonalidad donde más acordes salen exactos (el meñique resta: saca de la escala) */
+// 29 nov 2026 (pedido de Damián): las tablaturas (E|---0---|…) y sus rótulos
+// («Introducción:», «2x») no se pueden tocar con las manos: fuera. Queda sólo
+// lo que sirve: acordes y letra.
+function esTablatura(l) {
+  const t = l.trim();
+  if (/^[A-Ga-g][#b]?\s*\|{1,2}/.test(t) && /[-–]{3,}/.test(t)) return true;
+  // Renglón hecho casi todo de guiones, barras y números
+  return t.length > 12 && /[-–]{4,}/.test(t) && /\|/.test(t)
+    && (t.match(/[-–|0-9*hpbrx/\\~ ]/g) || []).length / t.length > 0.85;
+}
+function sinTablaturas(lineas) {
+  const tab = lineas.map(esTablatura);
+  if (!tab.some(Boolean)) return lineas;
+  const fuera = tab.slice();
+  // Lo que acompaña a la tablatura: «2x» sueltos y renglones en blanco entre bloques
+  const marca = l => /^\s*(\(?\s*[x×]?\s*\d+\s*[x×]?\s*\)?)?\s*$/i.test(l);
+  for (let i = 0; i < lineas.length; i++) {
+    if (fuera[i] || !marca(lineas[i])) continue;
+    // a menos de dos renglones de una tablatura, sin acordes ni letra
+    const cerca = [i - 2, i - 1, i + 1, i + 2].some(j => tab[j]);
+    if (cerca && lineas[i].trim()) fuera[i] = true;
+  }
+  // El rótulo de arriba del bloque («Introducción:», «Intro», «Solo:», «Riff»)
+  for (let i = 0; i < lineas.length; i++) {
+    if (!tab[i] || (i > 0 && tab[i - 1])) continue;
+    for (let j = i - 1; j >= 0 && j >= i - 3; j--) {
+      const t = lineas[j].trim();
+      if (!t) continue;
+      if (/^\[?\s*(intro(ducci[oó]n)?|solo|riff|punteo|arreglo|tab(latura)?|interludio|final)\b[^a-z]*$/i.test(t)) fuera[j] = true;
+      break;
+    }
+  }
+  const quedan = lineas.filter((_, i) => !fuera[i]);
+  // Sin renglones en blanco amontonados donde estaba la tablatura
+  return quedan.filter((l, i) => l.trim() || (i > 0 && quedan[i - 1].trim()));
+}
+
 function deducirTono(acordes) {
   let mejor = null;
   for (const t of TONALIDADES) {
@@ -246,7 +283,7 @@ function pintarCancion() {
   const texto = cancion.replace(/[​-‍⁠﻿]/g, '').replace(/[   ]/g, ' ')
     .replace(/\*\*|`/g, '').replace(/\r/g, '').replace(/\t/g, '    ');
   if (!texto.trim()) { $('cancion').innerHTML = ''; return; }
-  const filas = texto.split('\n').map(l => ({ l, toks: tokensDeAcordes(l) }));
+  const filas = sinTablaturas(texto.split('\n')).map(l => ({ l, toks: tokensDeAcordes(l) }));
   const todos = filas.flatMap(f => f.toks ? f.toks.filter(t => t.ac).map(t => t.ac) : []);
   if (!todos.length) { $('estado').textContent = 'No encontré acordes en ese texto.'; $('cancion').innerHTML = ''; return; }
   const tono = deducirTono(todos);

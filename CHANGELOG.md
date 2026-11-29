@@ -16,6 +16,10 @@ Las fechas salen del historial de git.
   cuando hay lugar antes del acorde siguiente (si no, encima, como antes).
 - Si en una columna no entra en la pantalla, **se abre como un libro**: dos
   columnas y el panel más ancho. Cada renglón de acordes queda pegado a su letra.
+- Con una canción, la guía ocupa lo menos posible: **el panel toma el ancho de
+  la canción** (sin aire a la derecha), la caja de texto y los títulos se
+  esconden (✎ la vuelve a abrir para pegar otra) y la tonalidad va en la misma
+  línea que «← guía».
 
 ## 28 noviembre 2026 · Cancionero: la canción en azul, lo que suena en naranja
 

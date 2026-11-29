@@ -162,6 +162,7 @@ function deducirTono(acordes) {
 
 // ── Pintar ────────────────────────────────────────────────────────────────────
 let cancion = '';
+let chCache = 7;
 let tonoAvisado = null;
 
 function anchoCaracter() {
@@ -181,12 +182,19 @@ function pintar() {
   pintarCancion();
   const hay = !!$('cancion').querySelector('.fila-ac');
   $('cancion').style.display = (hay && oculta) ? 'none' : '';
+  document.documentElement.classList.toggle('con-cancion', hay && !oculta);
+  if (hay) decidirLibro();
   $('b-guia').classList.toggle('visible', hay && !oculta);
   $('b-cancion').classList.toggle('visible', hay && oculta);
   avisarAlto();
 }
 $('b-guia').addEventListener('click', () => { oculta = true; pintar(); });
 $('b-cancion').addEventListener('click', () => { oculta = false; pintar(); });
+$('b-editar').addEventListener('click', () => {
+  const ed = document.documentElement.classList.toggle('editando');
+  if (ed) { $('caja').focus(); $('caja').select(); }
+  avisarAlto();
+});
 
 // Dentro de la guía: le cuenta al instrumento cuánto mide y si ya hay canción,
 // para que la guía pase a ser la canción (y vuelva a ser la guía al borrarla)
@@ -196,7 +204,23 @@ function avisarAlto() {
   // Se mide el contenido (main), no el documento: el documento nunca es más bajo
   // que el iframe, y así la caja no se achicaría al borrar la canción
   const alto = Math.ceil(document.querySelector('main').getBoundingClientRect().height);
-  window.parent.postMessage({ tipo: 'cancionero-alto', alto, conCancion, libro: conCancion && libro }, '*');
+  window.parent.postMessage({ tipo: 'cancionero-alto', alto, conCancion, libro: conCancion && libro, ancho: conCancion ? anchoNecesario() : 0 }, '*');
+}
+
+// Lo que de verdad ocupa la canción a lo ancho (la línea más larga, o el último
+// acorde con su mano), para que el panel no tenga aire a la derecha
+function anchoNecesario() {
+  const c = $('cancion');
+  const ch = chCache;
+  let col = 0;
+  c.querySelectorAll('.linea').forEach(l => { col = Math.max(col, l.textContent.length * ch); });
+  c.querySelectorAll('.fila-ac > span').forEach(sp => { col = Math.max(col, sp.offsetLeft + sp.offsetWidth); });
+  // La cabeza: lo que miden de verdad sus textos (#tono-mini estira con flex)
+  const cab = [...document.querySelectorAll('.cabeza-guia > *')].filter(e => e.offsetWidth)
+    .reduce((a, e) => { const r = document.createRange(); r.selectNodeContents(e);
+      return a + Math.max(r.getBoundingClientRect().width, e.id === 'tono-mini' ? 0 : e.offsetWidth) + 6; }, 0) + 16;
+  const pad = 14;
+  return Math.ceil(Math.max(libro ? col * 2 + 17 : col, cab) + pad);
 }
 
 function pintarCancion() {
@@ -217,8 +241,10 @@ function pintarCancion() {
   }
 
   const ch = anchoCaracter();
+  chCache = ch;
   const MANO = GUIA ? 44 : 72;   // 29 nov 2026: más chicas, para que entre más canción
   document.documentElement.style.setProperty('--mano', MANO + 'px');
+  $('tono-mini').innerHTML = `Tonalidad <b>${t.nombre} (${t.cifrado})</b>`;
   const cabeza = `<div class="tono">${CANTAR ? 'Modo cantar · ' : ''}Tonalidad en Repique Code: <b>${t.nombre} (${t.cifrado})</b></div>`;
   // 29 nov 2026 (pedido de Damián: «me cuesta tener que bajar»): todo lo más
   // comprimido posible sin perder la manito sobre cada acorde. Las líneas en
@@ -243,7 +269,6 @@ function pintarCancion() {
     bloques.push(`<div class="par">${html}</div>`);
   }
   $('cancion').innerHTML = cabeza + `<div class="cuerpo">${bloques.join('')}</div>`;
-  decidirLibro();
 
   function filaAcordes(f) {
     // El nombre del acorde va EXACTO en su columna, como en el cancionero
@@ -254,7 +279,9 @@ function pintarCancion() {
     // derecha sin pisarse. Antes la mano iba al lado del nombre y empujaba los
     // acordes siguientes, que terminaban en otro renglón, lejos de su letra.
     // En dos columnas, el ancho es el de una columna
-    const ancho = Math.max(120, (libro ? ($('cancion').clientWidth - 16) / 2 : $('cancion').clientWidth) - 4);
+    // En la guía, de un ancho fijo: el panel toma el ancho de la canción y, si
+    // las manos dependieran del panel, se achicarían cada vez
+    const ancho = GUIA ? 380 : Math.max(120, $('cancion').clientWidth - 4);
     const conMano = f.toks.filter(tok => tok.ac && !resolver(tok.ac, tono).fuera);
     const x0 = conMano.length ? conMano[0].col * ch : 0;
     const w = conMano.length
@@ -350,6 +377,7 @@ function desdeCaja() {
   if (/^https?:\/\/\S+$/.test(v)) { leer({ url: v }, 'Leyendo la página…'); return; }
   cancion = $('caja').value;
   oculta = false;
+  document.documentElement.classList.remove('editando');
   pintar();
 }
 

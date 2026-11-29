@@ -75,6 +75,17 @@
   html.guia .tono { margin-bottom: 4px; }
   /* Como un libro: dos columnas cuando en una no entra */
   html.libro .cuerpo { column-count: 2; column-gap: 16px; column-rule: 1px solid var(--line); }
+  /* 29 nov 2026: con canción, la guía ocupa lo menos posible de la pantalla:
+     sin caja de texto ni títulos (✎ la vuelve a abrir) y la tonalidad en la
+     misma línea que «← guía». El panel toma el ancho de la canción. */
+  #tono-mini { display: none; flex: 1; font: 10px/1 'JetBrains Mono', monospace; color: var(--fg3); }
+  #tono-mini b { color: var(--acc); font-size: 11px; }
+  html.guia.con-cancion #tono-mini { display: block; }
+  html.guia.con-cancion .tit, html.guia.con-cancion .tono,
+  html.guia.con-cancion:not(.editando) #caja, html.guia.con-cancion #estado:empty { display: none; }
+  html.guia.con-cancion #b-editar { display: inline-block; }
+  html.guia.con-cancion main { padding: 5px 6px 6px; }
+  html.guia.con-cancion .cabeza-guia { margin-bottom: 4px; }
   @media print { #caja, #estado { display: none; } }
 </style>
 <script>if (/[?&]guia/.test(location.search)) document.documentElement.classList.add('guia');</script>
@@ -84,7 +95,9 @@
   <div class="cabeza-guia">
     <button class="ir" id="b-guia" title="Volver a la guía (la canción queda guardada)">← guía</button>
     <span class="tit">Cancionero <span>· pega la canción: texto, enlace o captura</span></span>
+    <span id="tono-mini"></span>
     <button class="ir" id="b-cancion" title="Volver a la canción">canción →</button>
+    <button class="ir" id="b-editar" title="Pegar otra canción">✎</button>
   </div>
   <textarea id="caja" spellcheck="false" rows="2"
     placeholder="Pega aquí la canción con los acordes"></textarea>

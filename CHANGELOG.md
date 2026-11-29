@@ -20,6 +20,19 @@ Las fechas salen del historial de git.
   se apartan de ser paralelos las bases y los lados (entra por debajo de ~13°),
   las dos pinzas y lo que tardó en entrar el último acorde.
 
+## 29 noviembre 2026 (noche) · Cancionero: revisión
+
+- Los rótulos con tilde en la línea de acordes («Introducción: G D») hacían que
+  la línea se leyera como letra, sin manos. Ahora se leen.
+- Un rótulo entre corchetes con espacios («[Verse 1]  C  G») también partía la
+  línea en letra. Arreglado.
+- «N.C.» (sin acorde) ya no hace que la línea entera pase a letra.
+- El azul y el naranja miran sólo el signo que sigue a la nota: en «Bb7#9» el
+  «#» es de la novena, no del Si. Y los latinos en mayúsculas («SIb») cuentan.
+- Cambiar el tamaño de la ventana mientras se escribe ya no corta la lectura.
+- Al leer una canción desde un enlace o una captura se cierra la caja de
+  edición, como al pegar texto.
+
 ## 29 noviembre 2026 · Cancionero: acordes con bajo y sin tablaturas
 
 - Las **tablaturas** (E|---0---|…) no se pueden tocar con las manos: el

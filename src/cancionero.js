@@ -90,10 +90,11 @@ function sufijoRaro(suf, pc) {
   return { pc, tipo: triadaDe(base), exacto: false };
 }
 // Lo que puede acompañar a los acordes en su línea sin que deje de serlo
-const NO_ACORDE = /^(\||\|\||\/|-|–|%|\.|,|\(|\)|\(?x\d+\)?|\(?\d+x\)?|\(?\d+|x\)?|:\|\|?|\|\|?:|\[[^\]]*\]:?|\w+:)$/i;
+const NO_ACORDE = /^(\||\|\||\/|-|–|%|\.|,|\(|\)|\(?x\d+\)?|\(?\d+x\)?|\(?\d+|x\)?|:\|\|?|\|\|?:|\[[^\]]*\]:?|[\p{L}\d]+:|N\.?C\.?)$/iu;
 function tokensDeAcordes(linea) {
   if (!linea.trim()) return null;
-  const toks = []; const re = /\S+/g; let m, alguno = false;
+  // Un rótulo entre corchetes con espacios adentro («[Verse 1]  C  G») es una sola pieza
+  const toks = []; const re = /\[[^\]]*\]:?|\S+/g; let m, alguno = false;
   while ((m = re.exec(linea))) {
     const pre = m[0].startsWith('(') ? 1 : 0;
     let raw = m[0].replace(/^\(/, '').replace(/[,;.]+$/, '');
@@ -113,7 +114,11 @@ function tokensDeAcordes(linea) {
 function cifradoDe(texto, ac) {
   // Sostenido o bemol según como venga escrito; la nota sale de ac.pc, que ya
   // resolvió «Do», «Sol♯», «Bb»…
-  const nombres = /^[^\s(]{1,3}?[#♯]/.test(texto) ? CIFRA_S : /^(?:[A-G]|Do|Re|Mi|Fa|Sol|La|Si)[b♭]/.test(texto) ? CIFRA_B : CIFRA_S;
+  // (29 nov 2026: mirando sólo el signo que sigue a la nota —en «Bb7#9» el «#»
+  // es de la novena— y con los latinos también en mayúsculas: «SIb»)
+  const nota = /^(?:D[Oo]|R[Ee]|M[Ii]|F[Aa]|S[Oo][Ll]|L[Aa]|S[Ii]|[A-G])([#♯b♭]?)/.exec(texto);
+  const signo = nota ? nota[1] : '';
+  const nombres = (signo === 'b' || signo === '♭') ? CIFRA_B : CIFRA_S;
   return nombres[ac.pc] + ac.tipo;
 }
 const CIFRA_S = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
@@ -158,7 +163,6 @@ function resolver(ac, tono) {
   }
   return { fuera: true };
 }
-/** La tonalidad donde más acordes salen exactos (el meñique resta: saca de la escala) */
 // 29 nov 2026 (pedido de Damián): las tablaturas (E|---0---|…) y sus rótulos
 // («Introducción:», «2x») no se pueden tocar con las manos: fuera. Queda sólo
 // lo que sirve: acordes y letra.
@@ -198,6 +202,7 @@ function sinTablaturas(lineas) {
   return quedan.filter((l, i) => l.trim() || (i > 0 && quedan[i - 1].trim()));
 }
 
+/** La tonalidad donde más acordes salen exactos (el meñique resta: saca de la escala) */
 function deducirTono(acordes) {
   let mejor = null;
   for (const t of TONALIDADES) {
@@ -404,6 +409,7 @@ async function leer(cuerpo, aviso) {
     if (!r.ok || !d.texto) { $('estado').textContent = d.error || 'Aquí sólo se puede pegar el texto de la canción.'; return; }
     cancion = (d.titulo ? d.titulo + '\n\n' : '') + d.texto;
     oculta = false;
+    document.documentElement.classList.remove('editando');
     pintar();
   } catch { $('estado').textContent = 'No hay conexión con el lector. Pega el texto de la canción.'; }
 }
@@ -450,7 +456,8 @@ document.addEventListener('drop', (e) => {
   const f = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith('image/'));
   if (f) leerCaptura(f);
 });
-window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(pintar, 150); });
+let esperaTam;
+window.addEventListener('resize', () => { clearTimeout(esperaTam); esperaTam = setTimeout(pintar, 150); });
 // Si la caja se vacía, vuelve la guía
 $('caja').addEventListener('input', () => { if (!$('caja').value.trim()) { cancion = ''; $('estado').textContent = ''; pintar(); } });
 if (GUIA) new ResizeObserver(avisarAlto).observe(document.querySelector('main'));

@@ -43,10 +43,10 @@ function triadaDe(suf) {
 }
 // Primero los nombres latinos (28 nov 2026): antes «Do» se leía como D con
 // sufijo «o» (= disminuido) y «DOm» de LaCuerda no se leía. En mayúsculas o no:
-// Do, DO, Sol, SOL, Lam, LAm, Sib. Si como latino no da un acorde (Fadd9 no es
+// Do, DO, Sol, SOL, Lam, LAm, Sib. Con mayúscula: «la», «mi», «si» de la letra no son acordes. Si como latino no da un acorde (Fadd9 no es
 // «Fa» + «dd9»), se prueba en cifrado americano.
 function leerAcorde(tok) {
-  const lat = tok.match(/^(Do|Re|Mi|Fa|Sol|La|Si)([#b♯♭]?)(.*)$/i);
+  const lat = tok.match(/^(D[Oo]|R[Ee]|M[Ii]|F[Aa]|S[Oo][Ll]|L[Aa]|S[Ii])([#b♯♭]?)(.*)$/);
   if (lat) {
     const letra = LATINO_A[lat[1][0].toUpperCase() + lat[1].slice(1).toLowerCase()];
     const r = acordeDe(letra, lat[2], lat[3]);
@@ -56,7 +56,15 @@ function leerAcorde(tok) {
   return m ? acordeDe(m[1], m[2], m[3]) : null;
 }
 function acordeDe(letra, acc, suf) {
-  suf = suf.replace(/\/.*$/, '');           // el bajo no cambia la figura
+  // El bajo no cambia la figura, pero se guarda: si el acorde no está en la
+  // tonalidad, el del bajo puede estarlo (F#/D en Sol → D)
+  const mb = suf.match(/\/\s*([A-G])([#b♯♭]?)/);
+  const bajo = mb ? ((LETRA_PC[mb[1]] + alter(mb[2])) % 12 + 12) % 12 : null;
+  const r = acordeSinBajo(letra, acc, suf.replace(/\/.*$/, ''));
+  if (r && bajo !== null && bajo !== r.pc) r.bajo = bajo;
+  return r;
+}
+function acordeSinBajo(letra, acc, suf) {
   const pc = ((LETRA_PC[letra] + alter(acc)) % 12 + 12) % 12;
   if (suf in EXACTOS) return { pc, tipo: EXACTOS[suf], exacto: true };
   if (APROX.has(suf)) return { pc, tipo: triadaDe(suf), exacto: false };
@@ -139,9 +147,57 @@ function resolver(ac, tono) {
     const r = mapa[ac.pc + '|' + tri];
     if (r) return { ...r, aprox: true };
   }
+  // 29 nov 2026: un acorde con bajo que no está en la tonalidad (F#/D en Sol,
+  // de «Milonga de ojos dorados») se toca con el acorde del bajo, que sí está:
+  // va en azul con el que suena en naranja, como cualquier aproximado
+  if (ac.bajo != null) {
+    for (const tri of ['', 'm']) {
+      const r = mapa[ac.bajo + '|' + tri];
+      if (r) return { ...r, aprox: true };
+    }
+  }
   return { fuera: true };
 }
 /** La tonalidad donde más acordes salen exactos (el meñique resta: saca de la escala) */
+// 29 nov 2026 (pedido de Damián): las tablaturas (E|---0---|…) y sus rótulos
+// («Introducción:», «2x») no se pueden tocar con las manos: fuera. Queda sólo
+// lo que sirve: acordes y letra.
+function esTablatura(l) {
+  const t = l.trim();
+  if (/^[A-Ga-g][#b]?\s*\|{1,2}/.test(t) && /[-–]{3,}/.test(t)) return true;
+  // Renglón hecho casi todo de guiones, barras y números
+  return t.length > 12 && /[-–]{4,}/.test(t) && /\|/.test(t)
+    && (t.match(/[-–|0-9*hpbrx/\\~ ]/g) || []).length / t.length > 0.85;
+}
+function sinTablaturas(lineas) {
+  const tab = lineas.map(esTablatura);
+  if (!tab.some(Boolean)) return lineas;
+  const fuera = tab.slice();
+  // Lo que acompaña a la tablatura: «2x» sueltos y renglones en blanco entre bloques
+  const marca = l => /^\s*(\(?\s*[x×]?\s*\d+\s*[x×]?\s*\)?)?\s*$/i.test(l);
+  for (let i = 0; i < lineas.length; i++) {
+    if (fuera[i] || !marca(lineas[i])) continue;
+    // a menos de dos renglones de una tablatura, sin acordes ni letra
+    const cerca = [i - 2, i - 1, i + 1, i + 2].some(j => tab[j]);
+    if (cerca && lineas[i].trim()) fuera[i] = true;
+  }
+  // Los rótulos de la tablatura: «Parte 1 de 3» (Cifra Club) siempre, y el
+  // rótulo de arriba del bloque («Introducción:», «[Tab - Interlúdio]»,
+  // «[Riff Final]», «Solo», «Punteo», «Dedilhado») si lo que sigue es tablatura
+  const parte = l => /^\s*parte\s+\d+\s+de\s+\d+\s*$/i.test(l);
+  const rotulo = l => /^\s*\[?\s*(tab\b|tablatura|riff|solo|punteo|dedilhado|arreglo|arranjo|interl[uú]dio|intro(ducci[oó]n|du[cç][aã]o)?|final)[^\]a-z0-9]*[^\]]{0,24}\]?\s*:?\s*$/i.test(l);
+  for (let i = 0; i < lineas.length; i++) if (parte(lineas[i])) fuera[i] = true;
+  for (let i = 0; i < lineas.length; i++) {
+    if (!rotulo(lineas[i])) continue;
+    let j = i + 1;
+    while (j < lineas.length && (!lineas[j].trim() || parte(lineas[j]))) j++;
+    if (tab[j]) fuera[i] = true;
+  }
+  const quedan = lineas.filter((_, i) => !fuera[i]);
+  // Sin renglones en blanco amontonados donde estaba la tablatura
+  return quedan.filter((l, i) => l.trim() || (i > 0 && quedan[i - 1].trim()));
+}
+
 function deducirTono(acordes) {
   let mejor = null;
   for (const t of TONALIDADES) {
@@ -229,7 +285,7 @@ function pintarCancion() {
   const texto = cancion.replace(/[​-‍⁠﻿]/g, '').replace(/[   ]/g, ' ')
     .replace(/\*\*|`/g, '').replace(/\r/g, '').replace(/\t/g, '    ');
   if (!texto.trim()) { $('cancion').innerHTML = ''; return; }
-  const filas = texto.split('\n').map(l => ({ l, toks: tokensDeAcordes(l) }));
+  const filas = sinTablaturas(texto.split('\n')).map(l => ({ l, toks: tokensDeAcordes(l) }));
   const todos = filas.flatMap(f => f.toks ? f.toks.filter(t => t.ac).map(t => t.ac) : []);
   if (!todos.length) { $('estado').textContent = 'No encontré acordes en ese texto.'; $('cancion').innerHTML = ''; return; }
   const tono = deducirTono(todos);
@@ -305,7 +361,7 @@ function pintarCancion() {
       // ¿Entra el naranja al lado, antes del acorde siguiente?
       const sigTok = f.toks.find(o => o.col > tok.col);
       const libre = (sigTok ? sigTok.col : Infinity) - (tok.col + tok.texto.length);
-      const alLado = distinto && libre >= [...r.cifrado].length + 1;
+      const alLado = distinto && libre >= [...r.cifrado].length + 2;
       if (distinto && !alLado) filaDistinta = true;
       const rojo = distinto
         ? (alLado

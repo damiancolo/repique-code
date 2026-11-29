@@ -7,6 +7,22 @@ Las fechas salen del historial de git.
 
 ---
 
+## 29 noviembre 2026 · Cancionero: acordes con bajo y sin tablaturas
+
+- Las **tablaturas** (E|---0---|…) no se pueden tocar con las manos: el
+  cancionero las saca, con su rótulo («Introducción:», «Solo:», «Riff») y los
+  «2x» sueltos. Queda sólo lo que sirve: acordes y letra. También los rótulos
+  de Cifra Club («[Tab - Interlúdio]», «[Riff Final]», «Parte 1 de 3»).
+- «la la la» de la letra ya no se lee como acordes: los nombres latinos tienen
+  que empezar con mayúscula (La, LA, Lam).
+- El naranja al lado del azul deja un espacio antes del acorde siguiente
+  (quedaba pegado: «EBm7»).
+
+- Un acorde con bajo que no está en la tonalidad (**F#/D** en Sol, de «Milonga
+  de ojos dorados») salía sin mano. Ahora se toca con el acorde del bajo, que sí
+  está (D): la canción en azul y lo que suena en naranja, como los demás
+  aproximados.
+
 ## 29 noviembre 2026 · Cancionero: la canción entera, sin tener que bajar
 
 - Todo más comprimido, **con la manito sobre cada acorde** (se probó una

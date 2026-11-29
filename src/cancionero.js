@@ -217,50 +217,84 @@ function pintarCancion() {
   }
 
   const ch = anchoCaracter();
-  const MANO = GUIA ? 54 : 80;
+  const MANO = GUIA ? 44 : 72;   // 29 nov 2026: más chicas, para que entre más canción
   document.documentElement.style.setProperty('--mano', MANO + 'px');
   const cabeza = `<div class="tono">${CANTAR ? 'Modo cantar · ' : ''}Tonalidad en Repique Code: <b>${t.nombre} (${t.cifrado})</b></div>`;
-
-  // 29 nov 2026 (pedido de Damián: «me cuesta tener que bajar»): las manos ya no
-  // van encima de cada acorde, que hacía cada renglón de acordes tres veces más
-  // alto que uno de letra. Van UNA vez por acorde en una LEYENDA arriba, en el
-  // orden en que aparecen; abajo queda la canción como un cancionero de papel.
-  // Si el nombre de la canción no coincide con el de Repique Code (A# / B♭,
-  // F#m7(11) que suena F♯m7), en la leyenda va el de la canción en AZUL y el que
-  // suena en NARANJA; en la letra, el de la canción en azul.
-  const vistos = new Map();
-  for (const f of filas) for (const tok of (f.toks || [])) {
-    if (!tok.ac || vistos.has(tok.texto)) continue;
-    const r = resolver(tok.ac, tono);
-    if (r.fuera) continue;
-    vistos.set(tok.texto, { r, distinto: r.aprox || cifradoDe(tok.texto, tok.ac) !== r.cifrado });
-  }
-  const leyenda = `<div class="leyenda">${[...vistos].map(([texto, { r, distinto }]) =>
-    `<div class="ley">${MANOS[`${r.figura}|${r.comp}|${r.inv ? 1 : 0}`]}`
-    + (distinto ? `<span class="ley-c">${esc(texto)}</span>` : '')
-    + `<span class="ley-rc">${esc(r.cifrado)}</span></div>`).join('')}</div>`;
-
-  // Cada renglón de acordes va pegado a su letra (.par), para que al partir en
-  // dos columnas no queden separados
+  // 29 nov 2026 (pedido de Damián: «me cuesta tener que bajar»): todo lo más
+  // comprimido posible sin perder la manito sobre cada acorde. Las líneas en
+  // blanco seguidas se juntan en un hueco chico; el nombre de lo que suena va al
+  // lado del de la canción si hay lugar antes del acorde siguiente, y sólo si no
+  // lo hay suma un renglón; cada renglón de acordes va pegado a su letra (.par)
+  // para que al abrirse en dos columnas no queden separados.
+  const LINEA = GUIA ? 13 : 17;
   const bloques = [];
+  let enBlanco = false;
   for (let i = 0; i < filas.length; i++) {
     const f = filas[i];
-    if (!f.toks) { bloques.push(`<div class="linea">${esc(f.l) || ' '}</div>`); continue; }
-    const piezas = f.toks.map(tok => {
-      const x = (tok.col * ch).toFixed(1);
-      if (!tok.ac) return `<span class="txt" style="left:${x}px">${esc(tok.texto)}</span>`;
-      const v = vistos.get(tok.texto);
-      if (!v) return `<span class="ac fuera" style="left:${x}px" title="No está en ${t.nombre}"><span class="nom">${esc(tok.texto)}</span></span>`;
-      return `<span class="ac${v.distinto ? ' distinto' : ''}" style="left:${x}px"${v.distinto ? ` title="Suena ${esc(v.r.cifrado)}"` : ''}><span class="nom">${esc(tok.texto)}</span></span>`;
-    }).join('');
-    let html = `<div class="fila-ac">${piezas}</div>`;
+    if (!f.toks) {
+      if (!f.l.trim()) { if (!enBlanco) bloques.push('<div class="hueco"></div>'); enBlanco = true; continue; }
+      enBlanco = false;
+      bloques.push(`<div class="linea">${esc(f.l)}</div>`); continue;
+    }
+    enBlanco = false;
+    let html = filaAcordes(f);
     const sig = filas[i + 1];
     if (sig && !sig.toks && sig.l.trim()) { html += `<div class="linea">${esc(sig.l)}</div>`; i++; }
     bloques.push(`<div class="par">${html}</div>`);
   }
-  $('cancion').innerHTML = cabeza + leyenda + `<div class="cuerpo">${bloques.join('')}</div>`;
+  $('cancion').innerHTML = cabeza + `<div class="cuerpo">${bloques.join('')}</div>`;
   decidirLibro();
+
+  function filaAcordes(f) {
+    // El nombre del acorde va EXACTO en su columna, como en el cancionero
+    // original, para que caiga sobre la sílaba que le toca. Las manos van en
+    // una franja encima, en el mismo orden; si los acordes están muy juntos
+    // (en «De no olvidar»: «D     A7 G A7 D G»), las manos se achican para
+    // entrar en el ancho, y si aun así no les alcanza el hueco, se corren a la
+    // derecha sin pisarse. Antes la mano iba al lado del nombre y empujaba los
+    // acordes siguientes, que terminaban en otro renglón, lejos de su letra.
+    // En dos columnas, el ancho es el de una columna
+    const ancho = Math.max(120, (libro ? ($('cancion').clientWidth - 16) / 2 : $('cancion').clientWidth) - 4);
+    const conMano = f.toks.filter(tok => tok.ac && !resolver(tok.ac, tono).fuera);
+    const x0 = conMano.length ? conMano[0].col * ch : 0;
+    const w = conMano.length
+      ? Math.max(26, Math.min(MANO, (ancho - x0) / conMano.length - 3))
+      : MANO;
+    let finMano = -Infinity;
+    let filaDistinta = false;
+    const piezas = f.toks.map(tok => {
+      const x = tok.col * ch;
+      if (!tok.ac) return `<span class="txt" style="left:${x.toFixed(1)}px">${esc(tok.texto)}</span>`;
+      const r = resolver(tok.ac, tono);
+      if (r.fuera) return `<span class="ac fuera" style="left:${x.toFixed(1)}px" title="No está en ${t.nombre}"><span class="nom">${esc(tok.texto)}</span></span>`;
+      const xm = Math.max(x - 4, finMano + 3);
+      finMano = xm + w;
+      // 28 nov 2026 (pedido de Damián): si el acorde de la canción no se llama
+      // igual que el que toca Repique Code —A# y B♭, que son la misma nota, o un
+      // F#m7(11) que suena F#m—, el de la canción va en AZUL sobre su sílaba y el
+      // de Repique Code en NARANJA (el color de siempre), al lado o debajo de las manos. Así se lee la canción que es
+      // y a la vez lo que está sonando. Si coinciden, queda como siempre.
+      const distinto = r.aprox || cifradoDe(tok.texto, tok.ac) !== r.cifrado;
+      // ¿Entra el naranja al lado, antes del acorde siguiente?
+      const sigTok = f.toks.find(o => o.col > tok.col);
+      const libre = (sigTok ? sigTok.col : Infinity) - (tok.col + tok.texto.length);
+      const alLado = distinto && libre >= [...r.cifrado].length + 1;
+      if (distinto && !alLado) filaDistinta = true;
+      const rojo = distinto
+        ? (alLado
+          ? `<span class="ac-rc al-lado" style="left:${((tok.col + tok.texto.length + 1) * ch).toFixed(1)}px" title="Lo que suena en Repique Code">${esc(r.cifrado)}</span>`
+          : `<span class="ac-rc" style="left:${x.toFixed(1)}px" title="Lo que suena en Repique Code">${esc(r.cifrado)}</span>`)
+        : '';
+      return `<span class="ac${distinto ? ' distinto' : ''}" style="left:${x.toFixed(1)}px"><span class="nom">${esc(tok.texto)}</span></span>`
+        + `<span class="mano-ac" style="left:${xm.toFixed(1)}px;width:${w.toFixed(1)}px">${MANOS[`${r.figura}|${r.comp}|${r.inv ? 1 : 0}`]}</span>` + rojo;
+    }).join('');
+    // Con algún acorde distinto, la fila crece una línea para el rojo
+    const extra = filaDistinta ? LINEA : 0;
+    const alto = conMano.length ? Math.ceil(w * 0.64) + LINEA + extra : LINEA + 2;
+    return `<div class="fila-ac${filaDistinta ? ' con-rojo' : ''}" style="height:${alto}px;min-width:${Math.ceil(Math.max(finMano, 0))}px;--linea:${LINEA}px">${piezas}</div>`;
+  }
 }
+
 
 // Dos columnas «como un libro» sólo si en una columna no entra en la pantalla
 // del instrumento. Se decide una vez por canción (si no, ensanchar y volver a

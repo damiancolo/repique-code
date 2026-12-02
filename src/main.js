@@ -122,7 +122,10 @@ async function init() {
   let modoAcordes  = true;
   // Modo cantar (19 nov 2026): acordes, pero los de guitarra (GRADO_POR_FORMA_CANTAR)
   // y con rasguido. Sólo existe dentro de acordes: pasar a notas lo apaga.
-  let modoCantar   = false;
+  // ⚠️ ARRANCA EN CANTAR (2 dic 2026, pedido de Damián): la gente entra, ve el
+  // cancionero arriba de la guía y el cartelito «Pega aquí el enlace».
+  let modoCantar   = true;
+  const CARTEL_ENLACE_MS = 7000;  // cuánto queda a la vista el cartelito
   let tonalidad    = 'C';
   let registroTono = 'medio';
   let vistaAcordes = null;   // lo que render.js pinta arriba a la derecha
@@ -2098,6 +2101,7 @@ async function init() {
 
   // Estado inicial de la voz de música: acordes encendidos de entrada
   setModoAcordes(modoAcordes);
+  setRasguido(modoCantar);   // arranca en cantar: rasguido desde el primer acorde
   resetAcordes();
   pintarVozMusica();
 
@@ -2900,6 +2904,15 @@ async function init() {
   // figura da cada acorde (Do, Re, Mi…). Pedido de Damián, 19 nov 2026.
   pintarModos();
   abrirMapa();
+  // Cartelito «Pega aquí el enlace» junto al cancionero, unos segundos al
+  // entrar (2 dic 2026, pedido de Damián). Sólo si se está en cantar.
+  {
+    const cartel = document.getElementById('cartel-enlace');
+    if (cartel && modoCantar) {
+      setTimeout(() => cartel.classList.add('visible'), 1200);
+      setTimeout(() => cartel.classList.remove('visible'), 1200 + CARTEL_ENLACE_MS);
+    }
+  }
   // En cantar, «Guía →» abre todos los acordes con sus manos, que es lo que
   // necesita quien canta; en los otros modos, la guía de texto de siempre.
   const acordesOverlay = document.getElementById('acordes-overlay');

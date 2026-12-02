@@ -2909,7 +2909,22 @@ async function init() {
   {
     const cartel = document.getElementById('cartel-enlace');
     if (cartel && modoCantar) {
-      setTimeout(() => cartel.classList.add('visible'), 1200);
+      // La flecha apunta a la ventanita donde se pega (la caja de texto que vive
+      // dentro del iframe del cancionero): se mide al mostrarlo. Si el iframe no
+      // está listo, queda la altura por defecto del CSS.
+      const apuntar = () => {
+        try {
+          const fr  = document.getElementById('cancionero-iframe');
+          const caj = fr?.contentDocument?.getElementById('caja');
+          if (!caj) return;
+          const rf = fr.getBoundingClientRect();
+          const rc = caj.getBoundingClientRect();
+          const rp = document.getElementById('cancionero-caja').getBoundingClientRect();
+          const centro = rf.top + rc.top + rc.height / 2 - rp.top;
+          cartel.style.top = Math.round(centro - cartel.offsetHeight / 2) + 'px';
+        } catch (_) {}
+      };
+      setTimeout(() => { apuntar(); cartel.classList.add('visible'); }, 1200);
       setTimeout(() => cartel.classList.remove('visible'), 1200 + CARTEL_ENLACE_MS);
     }
   }

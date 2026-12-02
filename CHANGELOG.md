@@ -11,8 +11,9 @@ Las fechas salen del historial de git.
 
 - El trapecio de Re (índices más juntos que los pulgares) tardaba mucho más en
   sonar o no entraba. Ahora alcanza con que los índices estén bastante más
-  juntos que los pulgares (menos de dos tercios): no importa si las líneas
-  quedan torcidas ni si los índices se tocan. Lo mismo, al revés, para Mi.
+  juntos que los pulgares (menos de dos tercios, de lado a lado): no importa
+  si un índice o un pulgar queda bastante más abajo que el otro, ni si los
+  índices se tocan. Lo mismo, al revés, para Mi.
 - Los índices tocándose ya no se confunden con las manos cruzadas.
 - Rectángulo, Fa y Sol no cambian.
 

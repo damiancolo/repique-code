@@ -75,13 +75,15 @@ Clasificación en `hands.js:clasificarForma()`:
 
 - **Re y Mi por proporción** (2 dic 2026, pedido de Damián): `clasificarForma`
   mira PRIMERO `trapecioPorProporcion`: si índice↔índice < 0,65 × pulgar↔pulgar
-  es Re; al revés, Mi. **Sin exigir paralelismo ni convexidad**: «quiero que en
+  es Re; al revés, Mi. **Se mide sólo de lado a lado (en x)**: un índice o un
+  pulgar mucho más abajo que el otro no rompe la figura (pasaba seguido).
+  `ANCHO_MIN` 0,08: con las dos bases casi cero no se decide. **Sin exigir paralelismo ni convexidad**: «quiero que en
   cualquier momento en que los índices estén mucho más cerca que los pulgares
   se dé el cambio». Antes Re tardaba o no entraba: con los índices casi
   tocándose, el temblor inclinaba la línea corta o volvía la figura cóncava.
   Rectángulo, Fa y Sol tienen las dos bases parecidas (≈ 1), así que no cambian.
 - ⚠️ **Puntas que se tocan no son manos cruzadas**: en `calcularGestos`, si
-  una base mide menos de 0,3 de la otra no se evalúa `esCruzado` (si no, los
+  una base mide (en x) menos de 0,3 de la otra no se evalúa `esCruzado` (si no, los
   índices montados un milímetro disparaban la espiral).
 - Queda además el paralelismo con piso en distancia (`DESNIVEL_MAX` 0,024 en
   `sonParalelos`) para Do, Fa y Sol.

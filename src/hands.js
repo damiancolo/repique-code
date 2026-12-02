@@ -203,8 +203,8 @@ export function calcularGestos(manos) {
   // ⚠️ Si los índices (o los pulgares) casi se tocan, un milímetro de temblor
   // los cruza y la figura «se auto-intersecta» sin que las manos estén
   // cruzadas: eso es Re o Mi, no la espiral (2 dic 2026).
-  const _techo = Math.hypot(puntos[1].x - puntos[2].x, puntos[1].y - puntos[2].y);
-  const _piso  = Math.hypot(puntos[0].x - puntos[3].x, puntos[0].y - puntos[3].y);
+  const _techo = Math.abs(puntos[1].x - puntos[2].x);
+  const _piso  = Math.abs(puntos[0].x - puntos[3].x);
   const puntasQueSeTocan = _techo < 0.3 * _piso || _piso < 0.3 * _techo;
   const esCruzado = !derPinza && !izqPinza && !puntasQueSeTocan && esSelfIntersecting(puntos);
 
@@ -333,14 +333,21 @@ function sonLadosIguales(pts, tol = 0.28) {
 
 // ─── Re y Mi por proporción ──────────────────────────────────────────────────
 //
-// techo = índice ↔ índice, piso = pulgar ↔ pulgar. Si uno es menor que
-// PROPORCION_TRAPECIO veces el otro, es trapecio, sin mirar ángulos. Con 0,65 el
-// rectángulo (≈ 1) y Fa/Sol (las dos bases casi iguales) no se tocan.
+// techo = índice ↔ índice, piso = pulgar ↔ pulgar, medidos SÓLO DE LADO A LADO
+// (en x). Lo que importa es cuánto se acercan, no si están a la misma altura:
+// un índice (o un pulgar) bastante más abajo que el otro no tiene que romper
+// la figura (2 dic 2026, pedido de Damián: «muchas veces pasa»). Si uno es
+// menor que PROPORCION_TRAPECIO veces el otro, es trapecio, sin mirar ángulos.
+// Rectángulo, Fa y Sol tienen las dos bases igual de anchas (≈ 1): no cambian.
+// ANCHO_MIN: con las manos una encima de la otra las dos bases son casi cero y
+// la proporción sería puro ruido.
 const PROPORCION_TRAPECIO = 0.65;
+const ANCHO_MIN = 0.08;
 
 function trapecioPorProporcion(pts) {
-  const techo = len2(vec(pts[1], pts[2]));
-  const piso  = len2(vec(pts[0], pts[3]));
+  const techo = Math.abs(pts[2].x - pts[1].x);
+  const piso  = Math.abs(pts[3].x - pts[0].x);
+  if (Math.max(techo, piso) < ANCHO_MIN) return null;
   if (techo < PROPORCION_TRAPECIO * piso) return FORMAS.TRAPECIO_PISO;
   if (piso  < PROPORCION_TRAPECIO * techo) return FORMAS.TRAPECIO_TECHO;
   return null;

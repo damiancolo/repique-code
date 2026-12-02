@@ -12,7 +12,7 @@ Las fechas salen del historial de git.
 - La obra arranca directamente en 🎤 cantar, con el cancionero arriba de la
   guía.
 - Al entrar aparece unos segundos un cartelito naranja, «Pega aquí el enlace de
-  la canción», señalando la caja del cancionero, y se va solo.
+  la canción con los acordes», señalando la caja del cancionero, y se va solo.
 
 ## 2 diciembre 2026 · Re y Mi se leen por proporción
 

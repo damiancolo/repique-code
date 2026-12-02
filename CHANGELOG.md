@@ -7,6 +7,15 @@ Las fechas salen del historial de git.
 
 ---
 
+## 2 diciembre 2026 · Re entra tan rápido como las otras notas
+
+- El trapecio de Re (índices más juntos que los pulgares) tardaba mucho más en
+  sonar. Con los índices casi tocándose, la línea entre sus puntas es tan corta
+  que el temblor de la cámara la inclinaba lo bastante para que la figura se
+  perdiera un fotograma sí y otro no. Ahora, cuando un lado es corto, se mira
+  el desnivel entre sus puntas en distancia y no en ángulo. Rectángulo, Fa y
+  Sol no cambian; Mi (pulgares juntos) gana la misma estabilidad.
+
 ## 29 noviembre 2026 · Cancionero: acordes con bajo y sin tablaturas
 
 - Las **tablaturas** (E|---0---|…) no se pueden tocar con las manos: el

@@ -293,10 +293,24 @@ function esConcavo(pts) {
 }
 
 // ¿Dos vectores son aproximadamente paralelos?
+//
+// Se mide el ángulo (seno ≤ tol, ≈ 12,7°), PERO con un piso en distancia para el
+// lado corto: cuando dos yemas están muy juntas (índices casi tocándose en el
+// trapecio de Re, pulgares en el de Mi), medio centímetro de temblor de MediaPipe
+// ya inclina esa línea más de 12° y la forma se perdía fotograma sí, fotograma
+// no → Re tardaba mucho más en entrar que las otras notas (diagnóstico 2 dic
+// 2026). Ahora el lado corto vale como paralelo si el desnivel entre sus puntas,
+// medido de través respecto del lado largo, es menor que DESNIVEL_MAX.
+// Con lados largos (≥ DESNIVEL_MAX / tol ≈ 0,11 del ancho de imagen) manda el
+// ángulo como siempre: rectángulo, Fa y Sol no cambian.
+const DESNIVEL_MAX = 0.024;
 function sonParalelos(v1, v2, tol = 0.22) {
   const l1 = len2(v1), l2 = len2(v2);
   if (l1 < 1e-6 || l2 < 1e-6) return false;
-  return Math.abs(cross2(v1, v2)) / (l1 * l2) < tol;
+  const c = Math.abs(cross2(v1, v2));
+  if (c / (l1 * l2) < tol) return true;
+  // desnivel del lado corto de través respecto del largo = |cruz| / largo
+  return c / Math.max(l1, l2) < DESNIVEL_MAX;
 }
 
 // ¿Los cuatro lados tienen longitud aproximadamente igual?

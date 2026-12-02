@@ -73,6 +73,13 @@ Clasificación en `hands.js:clasificarForma()`:
 | dos_triangulos | Acid (en notas) · Espiral (en acordes) | cuadrilátero auto-intersectante (manos cruzadas) |
 | dosPinzas (no forma) | Toggle lock | ambas manos en pinza simultáneamente (8 frames) |
 
+- **Paralelismo con piso en distancia** (2 dic 2026): `sonParalelos` acepta el
+  ángulo (seno < 0,22) **o** un desnivel de través del lado corto menor que
+  `DESNIVEL_MAX` (0,024). Sin eso, con índices casi tocándose Re se perdía en
+  ~30–45 % de los fotogramas por puro temblor y tardaba en entrar. Medido en
+  simulación; no subir `DESNIVEL_MAX` sin probar que un índice claramente más
+  alto que el otro siga sin leerse como Re.
+
 ## Lock de tempo/tono (dos pinzas)
 
 Implementado en `main.js`. Cuando `dosPinzas` se mantiene ≥8 frames → toggle `locked`.

@@ -7,14 +7,14 @@ Las fechas salen del historial de git.
 
 ---
 
-## 2 diciembre 2026 · Re entra tan rápido como las otras notas
+## 2 diciembre 2026 · Re y Mi se leen por proporción
 
 - El trapecio de Re (índices más juntos que los pulgares) tardaba mucho más en
-  sonar. Con los índices casi tocándose, la línea entre sus puntas es tan corta
-  que el temblor de la cámara la inclinaba lo bastante para que la figura se
-  perdiera un fotograma sí y otro no. Ahora, cuando un lado es corto, se mira
-  el desnivel entre sus puntas en distancia y no en ángulo. Rectángulo, Fa y
-  Sol no cambian; Mi (pulgares juntos) gana la misma estabilidad.
+  sonar o no entraba. Ahora alcanza con que los índices estén bastante más
+  juntos que los pulgares (menos de dos tercios): no importa si las líneas
+  quedan torcidas ni si los índices se tocan. Lo mismo, al revés, para Mi.
+- Los índices tocándose ya no se confunden con las manos cruzadas.
+- Rectángulo, Fa y Sol no cambian.
 
 ## 29 noviembre 2026 · Cancionero: acordes con bajo y sin tablaturas
 

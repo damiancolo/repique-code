@@ -73,12 +73,18 @@ Clasificación en `hands.js:clasificarForma()`:
 | dos_triangulos | Acid (en notas) · Espiral (en acordes) | cuadrilátero auto-intersectante (manos cruzadas) |
 | dosPinzas (no forma) | Toggle lock | ambas manos en pinza simultáneamente (8 frames) |
 
-- **Paralelismo con piso en distancia** (2 dic 2026): `sonParalelos` acepta el
-  ángulo (seno < 0,22) **o** un desnivel de través del lado corto menor que
-  `DESNIVEL_MAX` (0,024). Sin eso, con índices casi tocándose Re se perdía en
-  ~30–45 % de los fotogramas por puro temblor y tardaba en entrar. Medido en
-  simulación; no subir `DESNIVEL_MAX` sin probar que un índice claramente más
-  alto que el otro siga sin leerse como Re.
+- **Re y Mi por proporción** (2 dic 2026, pedido de Damián): `clasificarForma`
+  mira PRIMERO `trapecioPorProporcion`: si índice↔índice < 0,65 × pulgar↔pulgar
+  es Re; al revés, Mi. **Sin exigir paralelismo ni convexidad**: «quiero que en
+  cualquier momento en que los índices estén mucho más cerca que los pulgares
+  se dé el cambio». Antes Re tardaba o no entraba: con los índices casi
+  tocándose, el temblor inclinaba la línea corta o volvía la figura cóncava.
+  Rectángulo, Fa y Sol tienen las dos bases parecidas (≈ 1), así que no cambian.
+- ⚠️ **Puntas que se tocan no son manos cruzadas**: en `calcularGestos`, si
+  una base mide menos de 0,3 de la otra no se evalúa `esCruzado` (si no, los
+  índices montados un milímetro disparaban la espiral).
+- Queda además el paralelismo con piso en distancia (`DESNIVEL_MAX` 0,024 en
+  `sonParalelos`) para Do, Fa y Sol.
 
 ## Lock de tempo/tono (dos pinzas)
 

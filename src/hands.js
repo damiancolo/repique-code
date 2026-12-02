@@ -200,7 +200,13 @@ export function calcularGestos(manos) {
   const izqPulgarArriba = manoIzq[4].y < manoIzq[8].y - 0.10;
 
   // Dos triángulos: cuadrilátero auto-intersectante (manos cruzadas)
-  const esCruzado = !derPinza && !izqPinza && esSelfIntersecting(puntos);
+  // ⚠️ Si los índices (o los pulgares) casi se tocan, un milímetro de temblor
+  // los cruza y la figura «se auto-intersecta» sin que las manos estén
+  // cruzadas: eso es Re o Mi, no la espiral (2 dic 2026).
+  const _techo = Math.hypot(puntos[1].x - puntos[2].x, puntos[1].y - puntos[2].y);
+  const _piso  = Math.hypot(puntos[0].x - puntos[3].x, puntos[0].y - puntos[3].y);
+  const puntasQueSeTocan = _techo < 0.3 * _piso || _piso < 0.3 * _techo;
+  const esCruzado = !derPinza && !izqPinza && !puntasQueSeTocan && esSelfIntersecting(puntos);
 
   const dosPinzas = derPinza && izqPinza;
 
@@ -325,6 +331,21 @@ function sonLadosIguales(pts, tol = 0.28) {
   return lados.every(l => Math.abs(l - avg) / avg < tol);
 }
 
+// ─── Re y Mi por proporción ──────────────────────────────────────────────────
+//
+// techo = índice ↔ índice, piso = pulgar ↔ pulgar. Si uno es menor que
+// PROPORCION_TRAPECIO veces el otro, es trapecio, sin mirar ángulos. Con 0,65 el
+// rectángulo (≈ 1) y Fa/Sol (las dos bases casi iguales) no se tocan.
+const PROPORCION_TRAPECIO = 0.65;
+
+function trapecioPorProporcion(pts) {
+  const techo = len2(vec(pts[1], pts[2]));
+  const piso  = len2(vec(pts[0], pts[3]));
+  if (techo < PROPORCION_TRAPECIO * piso) return FORMAS.TRAPECIO_PISO;
+  if (piso  < PROPORCION_TRAPECIO * techo) return FORMAS.TRAPECIO_TECHO;
+  return null;
+}
+
 /**
  * Clasifica el cuadrilátero en una de 6 formas.
  * Orden de puntos: [pulgIzq, indIzq, indDer, pulgDer]
@@ -334,6 +355,14 @@ function sonLadosIguales(pts, tol = 0.28) {
  */
 export function clasificarForma(puntos) {
   if (!puntos || puntos.length !== 4) return null;
+
+  // 0. Re y Mi por PROPORCIÓN, antes que nada (2 dic 2026, pedido de Damián):
+  //    lo que define el trapecio es que los índices estén bastante más juntos
+  //    que los pulgares (Re) o al revés (Mi). No se exige que las dos líneas
+  //    sean paralelas, ni que la figura sea convexa: con los índices casi
+  //    tocándose el temblor la volvía cóncava o cruzada y la nota no entraba.
+  const tr = trapecioPorProporcion(puntos);
+  if (tr) return tr;
 
   // 1. Auto-intersección o concavidad → sin forma
   if (esSelfIntersecting(puntos)) return null;
